@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,15 +37,15 @@ fun DashboardScreen(
             }
             SessionsCard(dashboard.sessions, dashboard.updatedAt, Modifier.fillMaxWidth())
             if (wide) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    TotalsCard("Hoy", usage.today, dashboard.agents, Modifier.weight(1f))
-                    TotalsCard("Semana", usage.week, dashboard.agents, Modifier.weight(1f))
-                    DailyChart(usage.days, Modifier.weight(2f))
+                Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) {
+                    TotalsCard("Hoy", usage.today, dashboard.agents, Modifier.weight(1f).fillMaxHeight())
+                    TotalsCard("Semana", usage.week, dashboard.agents, Modifier.weight(1f).fillMaxHeight())
+                    DailyChart(usage.days, Modifier.weight(2f).fillMaxHeight())
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    TotalsCard("Hoy", usage.today, dashboard.agents, Modifier.weight(1f))
-                    TotalsCard("Semana", usage.week, dashboard.agents, Modifier.weight(1f))
+                Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) {
+                    TotalsCard("Hoy", usage.today, dashboard.agents, Modifier.weight(1f).fillMaxHeight())
+                    TotalsCard("Semana", usage.week, dashboard.agents, Modifier.weight(1f).fillMaxHeight())
                 }
                 DailyChart(usage.days, Modifier.fillMaxWidth())
             }
