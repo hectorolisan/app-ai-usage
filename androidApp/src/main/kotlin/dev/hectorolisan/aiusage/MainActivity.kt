@@ -1,7 +1,10 @@
 package dev.hectorolisan.aiusage
 
+import android.Manifest
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -61,10 +64,20 @@ fun fetchDashboard(
 const val POLL_MS = 5_000L
 
 class MainActivity : ComponentActivity() {
+    // Android 17+ blocks LAN access for apps targeting API 37 without this runtime permission.
+    private fun hasLocalNetwork() =
+        Build.VERSION.SDK_INT < 37 ||
+            checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestLocalNetwork() {
+        if (!hasLocalNetwork()) requestPermissions(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), 1)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val settings = AndroidSettings(getSharedPreferences("settings", Context.MODE_PRIVATE))
+        requestLocalNetwork()
         setContent {
             var host by remember { mutableStateOf(settings.get(HOST_KEY).orEmpty()) }
             var token by remember { mutableStateOf(settings.get(TOKEN_KEY).orEmpty()) }
@@ -79,7 +92,14 @@ class MainActivity : ComponentActivity() {
                         .onSuccess {
                             dashboard = it
                             error = null
-                        }.onFailure { error = (it as? SyncError)?.message ?: "Sin conexión con el escritorio" }
+                        }.onFailure {
+                            error =
+                                when {
+                                    it is SyncError -> it.message
+                                    !hasLocalNetwork() -> "Permite «Dispositivos cercanos» en los ajustes de la app"
+                                    else -> "Sin conexión con el escritorio"
+                                }
+                        }
                     delay(POLL_MS)
                 }
             }
@@ -88,6 +108,7 @@ class MainActivity : ComponentActivity() {
                 val d = dashboard
                 if (!paired || d == null) {
                     PairScreen(host, error) { h, code ->
+                        requestLocalNetwork()
                         host = h.trim()
                         token = normalizeCode(code)
                         settings.set(HOST_KEY, host)
