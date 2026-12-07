@@ -115,7 +115,7 @@ object ClaudeSession {
                                 tool = toolUse.str("name")
                             }
 
-                            msg.str("stop_reason") == "end_turn" -> {
+                            msg.str("stop_reason") != null -> {
                                 state = AgentState.Done
                                 tool = null
                             }
