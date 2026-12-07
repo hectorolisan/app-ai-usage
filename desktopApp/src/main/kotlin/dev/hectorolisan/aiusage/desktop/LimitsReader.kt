@@ -20,6 +20,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFilePermissions
 import java.time.Duration
 
 /** claude.ai sign-in stored by the `claude` CLI in `.credentials.json` → `claudeAiOauth`. */
@@ -71,9 +72,14 @@ fun saveClaudeOAuth(
             auth.refreshExpiresAt?.let { put("refreshTokenExpiresAt", it) }
         }
     val updated = JsonObject(root + ("claudeAiOauth" to JsonObject(old + oauth)))
-    val tmp = File(claudeDir, ".credentials.json.tmp")
-    tmp.writeText(updated.toString())
-    Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    val tmp = File(claudeDir, ".credentials.json.tmp").toPath()
+    Files.deleteIfExists(tmp)
+    // Owner-only before any secret is written; Windows keeps the profile folder ACL.
+    if ("posix" in tmp.fileSystem.supportedFileAttributeViews()) {
+        Files.createFile(tmp, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
+    }
+    Files.writeString(tmp, updated.toString())
+    Files.move(tmp, file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
 }
 
 fun parseTokenRefresh(body: String): TokenRefresh {

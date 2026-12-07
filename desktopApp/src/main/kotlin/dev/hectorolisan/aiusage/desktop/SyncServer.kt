@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.plugins.origin
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
@@ -19,6 +20,7 @@ import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
 
 fun newToken(): String = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
@@ -44,6 +46,36 @@ private fun fallbackAddress(): String? =
             .minByOrNull { if (it.startsWith("192.168.")) 0 else 1 }
     }.getOrNull()
 
+/** Blocks an address for [windowMs] after [max] wrong codes. */
+class AuthThrottle(
+    private val max: Int = 10,
+    private val windowMs: Long = 60_000,
+) {
+    private val failures = ConcurrentHashMap<String, Pair<Long, Int>>()
+
+    fun blocked(
+        ip: String,
+        now: Long,
+    ): Boolean {
+        val (start, count) = failures[ip] ?: return false
+        if (now - start > windowMs) failures.remove(ip)
+        return now - start <= windowMs && count >= max
+    }
+
+    fun fail(
+        ip: String,
+        now: Long,
+    ) {
+        failures.compute(ip) { _, f ->
+            if (f == null || now - f.first > windowMs) now to 1 else f.first to f.second + 1
+        }
+    }
+
+    fun reset(ip: String) {
+        failures.remove(ip)
+    }
+}
+
 /** Serves the current [Dashboard] as JSON to paired devices (Bearer token). */
 class SyncServer(
     private val token: String,
@@ -51,6 +83,7 @@ class SyncServer(
     private val port: Int = SYNC_PORT,
 ) {
     private var server: EmbeddedServer<*, *>? = null
+    private val throttle = AuthThrottle()
 
     fun start() {
         server =
@@ -58,10 +91,23 @@ class SyncServer(
                 routing {
                     get("/health") { call.respondText("ok") }
                     get(DASHBOARD_PATH) {
-                        if (!isAuthorized(call.request.headers[HttpHeaders.Authorization], token)) {
-                            call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
-                        } else {
-                            call.respondText(encodeDashboard(dashboard()), ContentType.Application.Json)
+                        val ip = call.request.origin.remoteHost
+                        val now = System.currentTimeMillis()
+                        when {
+                            throttle.blocked(ip, now) -> {
+                                call.respondText("too many attempts", status = HttpStatusCode.TooManyRequests)
+                            }
+
+                            !isAuthorized(call.request.headers[HttpHeaders.Authorization], token) -> {
+                                throttle.fail(ip, now)
+                                System.err.println("Sync: rejected code from $ip")
+                                call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
+                            }
+
+                            else -> {
+                                throttle.reset(ip)
+                                call.respondText(encodeDashboard(dashboard()), ContentType.Application.Json)
+                            }
                         }
                     }
                 }

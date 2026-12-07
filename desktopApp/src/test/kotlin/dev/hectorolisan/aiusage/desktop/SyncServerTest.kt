@@ -29,9 +29,23 @@ class SyncServerTest {
             val ok = get("Bearer secret")
             assertEquals(200, ok.statusCode())
             assertEquals(42, decodeDashboard(ok.body()).updatedAt)
+            repeat(10) { assertEquals(401, get("Bearer nope").statusCode()) }
+            assertEquals(429, get("Bearer secret").statusCode())
         } finally {
             server.stop()
         }
+    }
+
+    @Test
+    fun throttleBlocksPerAddressAndExpires() {
+        val t = AuthThrottle(max = 3, windowMs = 1000)
+        repeat(3) { t.fail("a", 0) }
+        assert(t.blocked("a", 500))
+        assert(!t.blocked("b", 500))
+        assert(!t.blocked("a", 1500))
+        t.fail("c", 0)
+        t.reset("c")
+        assert(!t.blocked("c", 0))
     }
 
     @Test

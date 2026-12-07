@@ -2,6 +2,7 @@ package dev.hectorolisan.aiusage.desktop
 
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -106,6 +107,18 @@ class LimitsReaderTest {
         )
         assertEquals(1, refreshes)
         assertEquals("r1", readClaudeOAuth(d.claude)!!.refreshToken)
+    }
+
+    @Test
+    fun savedCredentialsAreOwnerOnly() {
+        val d = dirs()
+        creds(d, expiresAt = 0)
+        saveClaudeOAuth(d.claude, ClaudeOAuth("a", "b", 1, emptyList()))
+        val path = File(d.claude, ".credentials.json").toPath()
+        if ("posix" in path.fileSystem.supportedFileAttributeViews()) {
+            assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(path)))
+        }
+        assertEquals("a", readClaudeToken(d.claude))
     }
 
     @Test
