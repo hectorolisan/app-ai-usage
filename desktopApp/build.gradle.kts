@@ -40,9 +40,12 @@ compose.desktop {
             vendor = "hectorolisan"
             licenseFile.set(rootProject.file("LICENSE"))
             windows {
+                iconFile.set(project.file("icons/icon.ico"))
                 menuGroup = "AI Usage"
                 upgradeUuid = "8b0c1f7e-4f3a-4b8e-9d2c-6a1e5f7c3b21"
             }
+            macOS { iconFile.set(project.file("icons/icon.icns")) }
+            linux { iconFile.set(project.file("icons/icon.png")) }
         }
     }
 }

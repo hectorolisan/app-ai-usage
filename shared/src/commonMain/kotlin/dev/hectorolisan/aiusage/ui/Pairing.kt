@@ -78,7 +78,7 @@ private fun Chevron(open: Boolean) {
 /** Desktop: where the phone should connect. Collapsed by default. */
 @Composable
 fun PairCard(
-    addresses: List<String>,
+    address: String?,
     token: String,
     modifier: Modifier = Modifier,
     initiallyOpen: Boolean = false,
@@ -109,8 +109,7 @@ fun PairCard(
                     color = c.mutedForeground,
                 )
                 PairRow("Dirección") {
-                    if (addresses.isEmpty()) EmptyText("Sin red local detectada")
-                    addresses.forEach { Secret("$it:$SYNC_PORT") }
+                    if (address == null) EmptyText("Sin red local detectada") else Secret("$address:$SYNC_PORT")
                 }
                 PairRow("Código") { Secret(formatCode(token)) }
             }

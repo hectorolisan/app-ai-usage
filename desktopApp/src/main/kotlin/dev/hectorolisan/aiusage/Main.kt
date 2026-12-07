@@ -12,8 +12,9 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.hectorolisan.aiusage.desktop.DashboardService
 import dev.hectorolisan.aiusage.desktop.SyncServer
-import dev.hectorolisan.aiusage.desktop.lanAddresses
+import dev.hectorolisan.aiusage.desktop.lanAddress
 import dev.hectorolisan.aiusage.desktop.newToken
+import dev.hectorolisan.aiusage.goliat.GoliatIcon
 import dev.hectorolisan.aiusage.ui.DashboardScreen
 import dev.hectorolisan.aiusage.ui.PairCard
 import kotlinx.coroutines.Dispatchers
@@ -48,17 +49,19 @@ fun main() {
             }
         }
         val dashboard by service.dashboard.collectAsState()
-        val addresses = remember { lanAddresses() }
+        val address = remember { lanAddress() }
+        val icon = remember { GoliatIcon() }
         Window(
             onCloseRequest = {
                 server.stop()
                 exitApplication()
             },
             title = "AI Usage",
+            icon = icon,
             state = rememberWindowState(width = 1100.dp, height = 760.dp),
         ) {
             App {
-                DashboardScreen(dashboard, header = { PairCard(addresses, token, Modifier.fillMaxWidth()) })
+                DashboardScreen(dashboard, header = { PairCard(address, token, Modifier.fillMaxWidth()) })
             }
         }
     }
