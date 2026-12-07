@@ -15,7 +15,8 @@ class SyncServerTest {
     @Test
     fun servesDashboardOnlyWithToken() {
         val port = ServerSocket(0).use { it.localPort }
-        val server = SyncServer("secret", { Dashboard(updatedAt = 42) }, port).apply { start() }
+        var current = "secret"
+        val server = SyncServer({ current }, { Dashboard(updatedAt = 42) }, port).apply { start() }
         try {
             val client = HttpClient.newHttpClient()
 
@@ -29,8 +30,11 @@ class SyncServerTest {
             val ok = get("Bearer secret")
             assertEquals(200, ok.statusCode())
             assertEquals(42, decodeDashboard(ok.body()).updatedAt)
+            current = "rotated"
+            assertEquals(401, get("Bearer secret").statusCode())
+            assertEquals(200, get("Bearer rotated").statusCode())
             repeat(10) { assertEquals(401, get("Bearer nope").statusCode()) }
-            assertEquals(429, get("Bearer secret").statusCode())
+            assertEquals(429, get("Bearer rotated").statusCode())
         } finally {
             server.stop()
         }

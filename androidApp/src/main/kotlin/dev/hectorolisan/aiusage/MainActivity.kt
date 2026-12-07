@@ -39,6 +39,7 @@ class AndroidSettings(
 
 class SyncError(
     message: String,
+    val unauthorized: Boolean = false,
 ) : Exception(message)
 
 /** GET the desktop dashboard; blocking, call from IO. */
@@ -53,7 +54,7 @@ fun fetchDashboard(
         conn.setRequestProperty("Authorization", "Bearer $token")
         return when (conn.responseCode) {
             200 -> decodeDashboard(conn.inputStream.bufferedReader().readText())
-            401 -> throw SyncError("Código incorrecto")
+            401 -> throw SyncError("Código incorrecto o regenerado en el escritorio", unauthorized = true)
             else -> throw SyncError("Error HTTP ${conn.responseCode}")
         }
     } finally {
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
                             dashboard = it
                             error = null
                         }.onFailure {
+                            if ((it as? SyncError)?.unauthorized == true) dashboard = null
                             error =
                                 when {
                                     it is SyncError -> it.message

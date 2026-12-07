@@ -76,9 +76,9 @@ class AuthThrottle(
     }
 }
 
-/** Serves the current [Dashboard] as JSON to paired devices (Bearer token). */
+/** Serves the current [Dashboard] as JSON to paired devices (Bearer token, read on every request). */
 class SyncServer(
-    private val token: String,
+    private val token: () -> String,
     private val dashboard: () -> Dashboard,
     private val port: Int = SYNC_PORT,
 ) {
@@ -98,7 +98,7 @@ class SyncServer(
                                 call.respondText("too many attempts", status = HttpStatusCode.TooManyRequests)
                             }
 
-                            !isAuthorized(call.request.headers[HttpHeaders.Authorization], token) -> {
+                            !isAuthorized(call.request.headers[HttpHeaders.Authorization], token()) -> {
                                 throttle.fail(ip, now)
                                 System.err.println("Sync: rejected code from $ip")
                                 call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)

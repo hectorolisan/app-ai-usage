@@ -41,7 +41,7 @@ import dev.hectorolisan.aiusage.formatCode
 /** Value hidden under a blurred bar of its own width until clicked; click again to hide. */
 @Composable
 private fun Secret(value: String) {
-    var shown by remember { mutableStateOf(false) }
+    var shown by remember(value) { mutableStateOf(false) }
     val c = AppTheme.colors
     Box(
         Modifier
@@ -82,8 +82,10 @@ fun PairCard(
     token: String,
     modifier: Modifier = Modifier,
     initiallyOpen: Boolean = false,
+    onRegenerate: (() -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(initiallyOpen) }
+    var confirm by remember { mutableStateOf(false) }
     val c = AppTheme.colors
     Column(
         modifier
@@ -112,9 +114,41 @@ fun PairCard(
                     if (address == null) EmptyText("Sin red local detectada") else Secret("$address:$SYNC_PORT")
                 }
                 PairRow("Código") { Secret(formatCode(token)) }
+                if (onRegenerate != null) {
+                    if (!confirm) {
+                        Action("Regenerar código") { confirm = true }
+                    } else {
+                        Text(
+                            "El código actual dejará de valer y los móviles vinculados tendrán que introducir el nuevo.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.warning,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Action("Regenerar", c.warning) {
+                                onRegenerate()
+                                confirm = false
+                            }
+                            Action("Cancelar") { confirm = false }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun Action(
+    text: String,
+    color: Color = AppTheme.colors.brand,
+    onClick: () -> Unit,
+) {
+    Text(
+        text.uppercase(),
+        style = labelStyle(),
+        color = color,
+        modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
+    )
 }
 
 @Composable

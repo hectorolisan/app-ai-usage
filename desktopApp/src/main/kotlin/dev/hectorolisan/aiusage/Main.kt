@@ -19,6 +19,7 @@ import dev.hectorolisan.aiusage.ui.DashboardScreen
 import dev.hectorolisan.aiusage.ui.PairCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import java.util.prefs.Preferences
 
@@ -37,9 +38,9 @@ const val REFRESH_MS = 15_000L
 
 fun main() {
     val settings = DesktopSettings()
-    val token = settings.get(TOKEN_KEY) ?: newToken().also { settings.set(TOKEN_KEY, it) }
+    val token = MutableStateFlow(settings.get(TOKEN_KEY) ?: newToken().also { settings.set(TOKEN_KEY, it) })
     val service = DashboardService()
-    val server = SyncServer(token, { service.dashboard.value })
+    val server = SyncServer({ token.value }, { service.dashboard.value })
     runCatching { server.start() }.onFailure { System.err.println("Sync server not started: ${it.message}") }
     application {
         LaunchedEffect(Unit) {
@@ -49,6 +50,7 @@ fun main() {
             }
         }
         val dashboard by service.dashboard.collectAsState()
+        val code by token.collectAsState()
         val address = remember { lanAddress() }
         val icon = remember { GoliatIcon() }
         Window(
@@ -61,7 +63,17 @@ fun main() {
             state = rememberWindowState(width = 1100.dp, height = 760.dp),
         ) {
             App {
-                DashboardScreen(dashboard, header = { PairCard(address, token, Modifier.fillMaxWidth()) })
+                DashboardScreen(
+                    dashboard,
+                    header = {
+                        PairCard(
+                            address,
+                            code,
+                            Modifier.fillMaxWidth(),
+                            onRegenerate = { token.value = newToken().also { settings.set(TOKEN_KEY, it) } },
+                        )
+                    },
+                )
             }
         }
     }

@@ -5,7 +5,7 @@ CI/release workflows. No web frontend, database, user accounts, payments, upload
 
 ## Resumen
 
-Críticos: 0 · Altos: 0 · Medios: 2 · Bajos: 6 · Arreglados: 2 · Pendientes: 6
+Críticos: 0 · Altos: 0 · Medios: 2 · Bajos: 6 · Arreglados: 3 · Pendientes: 4
 
 ## Hallazgos
 
@@ -15,7 +15,7 @@ Críticos: 0 · Altos: 0 · Medios: 2 · Bajos: 6 · Arreglados: 2 · Pendientes
 | 2 | Medio | Transporte | La sincronización va por HTTP en claro: en la misma Wi-Fi se puede capturar el código de emparejamiento y leer el dashboard (proyectos, títulos de sesión, uso) | `SyncServer.kt`, `MainActivity.kt` (`usesCleartextTraffic`) | Pendiente | Decisión del usuario: TLS con certificado autofirmado y huella fijada en el emparejamiento, o aceptar el riesgo en redes de confianza |
 | 3 | Bajo | Auth | Sin límite de intentos del código de emparejamiento (código de 64 bits, fuerza bruta inviable, pero sin freno ni registro) | `SyncServer.kt` | Arreglado | `AuthThrottle`: 10 fallos/min por IP → 429 durante 1 min; cada rechazo se registra con la IP (sin el código) |
 | 4 | Bajo | Exposición | El servidor escucha en todas las interfaces y en cualquier red, también en Wi-Fi públicas | `SyncServer.kt` (`0.0.0.0`) | Pendiente | Opción para desactivar la sincronización o limitarla a redes privadas |
-| 5 | Bajo | Auth | El código de emparejamiento no se puede regenerar desde el escritorio; «Desvincular» solo lo borra del móvil | `Main.kt`, `Pairing.kt` | Pendiente | Botón «Regenerar código» que cree un token nuevo e invalide el anterior |
+| 5 | Bajo | Auth | El código de emparejamiento no se puede regenerar desde el escritorio; «Desvincular» solo lo borra del móvil | `Main.kt`, `Pairing.kt` | Arreglado | «Regenerar código» (con confirmación) crea un token nuevo; el servidor lo lee en cada petición y el móvil vuelve a la pantalla de emparejar con 401 |
 | 6 | Bajo | Distribución | La APK de la release es debug: `debuggable`, extraíble con `adb run-as` y firmada con una clave distinta en cada build de CI (las actualizaciones no instalan encima) | `release.yml`, `androidApp` | Pendiente | Keystore de release como secret de GitHub y firma `release` en CI |
 | 7 | Bajo | Secretos | La renovación del token rota el refresh token compartido con el CLI `claude`; si ambos renuevan a la vez, uno queda inválido y hay que repetir `/login`. Endpoints no documentados (`/api/oauth/usage`, `platform.claude.com/v1/oauth/token`) | `LimitsReader.kt` | Aceptado | Solo se renueva a < 5 min de caducar o con 401; se escribe el token nuevo para que el CLI lo use |
 | 8 | Bajo | Dependencias | Sin escáner automático de vulnerabilidades en Gradle | `gradle/libs.versions.toml` | Pendiente | Añadir OSV-Scanner o OWASP dependency-check al CI (preguntar antes de instalar) |
@@ -23,7 +23,8 @@ Críticos: 0 · Altos: 0 · Medios: 2 · Bajos: 6 · Arreglados: 2 · Pendientes
 ## Acciones para el usuario
 
 - No hay claves que rotar: no se encontró ningún secreto en el árbol ni en el historial de Git.
-- Decidir si se implementa TLS para la sincronización (#2), la opción de desactivar el servidor (#4), «Regenerar código» (#5) y la firma de release de la APK (#6, requiere crear un keystore y guardarlo como secret).
+- Decidir si se implementa TLS para la sincronización (#2), la opción de desactivar el servidor (#4) y la firma de release de la APK (#6, requiere crear un keystore y guardarlo como secret).
+- No se recomienda rotar el código automáticamente: desvincularía el móvil en cada rotación; se usa «Regenerar código» cuando haga falta.
 - Los cambios de firewall de Windows documentados en el README abren el puerto 47821 solo en redes privadas.
 
 ## Verificación

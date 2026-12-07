@@ -53,7 +53,8 @@ Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signe
   `desktopApp/icons/*` and Android `mipmap-*/ic_launcher.png` are PNG renders of it.
 - `shared/ui/`: `AiUsageTheme` + `AppTheme.colors/mono/pixel`, tokens with shadcn names and the same values as
   `clock-web` (palette `#333b4b`, Geist / Geist Mono / Geist Pixel). Dark mode follows the system. No header: content
-  + credit only; desktop shows a collapsible `PairCard` at the top of the dashboard (values blurred until clicked), Android a «Desvincular» button.
+  + credit only; desktop shows a collapsible `PairCard` at the top of the dashboard (values blurred until clicked, «Regenerar código»
+  swaps the token; `SyncServer` reads it per request), Android a «Desvincular» button.
 - Settings: `java.util.prefs` on desktop (also stores the pairing token), `SharedPreferences` on Android.
 
 ## Conventions
