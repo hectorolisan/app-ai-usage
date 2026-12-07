@@ -144,7 +144,12 @@ class LimitsReader(
     fun claude(now: Long): AgentLimits {
         if (now - lastFetch < minIntervalMs) return claude
         lastFetch = now
-        claude = runCatching { load(now) }.getOrElse { claude.copy(error = "No se pudo actualizar: ${it.message}") }
+        // Fixed text only: exception messages may quote credential JSON or local paths, and this is served on the LAN.
+        claude =
+            runCatching { load(now) }.getOrElse {
+                System.err.println("Limits: Claude update failed: ${it::class.simpleName}")
+                claude.copy(error = "No se pudo actualizar los límites")
+            }
         return claude
     }
 

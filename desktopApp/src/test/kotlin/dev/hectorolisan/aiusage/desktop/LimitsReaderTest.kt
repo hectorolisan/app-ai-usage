@@ -110,6 +110,19 @@ class LimitsReaderTest {
     }
 
     @Test
+    fun errorNeverQuotesCredentials() {
+        val d = dirs()
+        creds(d, expiresAt = 0)
+        val reader =
+            LimitsReader(d, fetch = { 200 to "{}" }) {
+                File(d.claude, ".credentials.json").writeText("""{"claudeAiOauth":{"refreshToken":"DUMMYSECRET""")
+                TokenRefresh("new", null, 60)
+            }
+        val error = reader.claude(1_000_000).error!!
+        assertTrue("DUMMYSECRET" !in error && d.claude.path !in error)
+    }
+
+    @Test
     fun savedCredentialsAreOwnerOnly() {
         val d = dirs()
         creds(d, expiresAt = 0)

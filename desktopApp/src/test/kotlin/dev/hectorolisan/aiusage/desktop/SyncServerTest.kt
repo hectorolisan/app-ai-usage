@@ -2,6 +2,7 @@ package dev.hectorolisan.aiusage.desktop
 
 import dev.hectorolisan.aiusage.DASHBOARD_PATH
 import dev.hectorolisan.aiusage.Dashboard
+import dev.hectorolisan.aiusage.SyncKeys
 import dev.hectorolisan.aiusage.decodeDashboard
 import java.net.ServerSocket
 import java.net.URI
@@ -20,21 +21,24 @@ class SyncServerTest {
         try {
             val client = HttpClient.newHttpClient()
 
-            fun get(auth: String?): HttpResponse<String> {
+            fun get(auth: String?): HttpResponse<ByteArray> {
                 val b = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$DASHBOARD_PATH"))
                 auth?.let { b.header("Authorization", it) }
-                return client.send(b.build(), HttpResponse.BodyHandlers.ofString())
+                return client.send(b.build(), HttpResponse.BodyHandlers.ofByteArray())
             }
             assertEquals(401, get(null).statusCode())
             assertEquals(401, get("Bearer nope").statusCode())
-            val ok = get("Bearer secret")
-            assertEquals(200, ok.statusCode())
-            assertEquals(42, decodeDashboard(ok.body()).updatedAt)
-            current = "rotated"
             assertEquals(401, get("Bearer secret").statusCode())
-            assertEquals(200, get("Bearer rotated").statusCode())
+            val secret = SyncKeys.derive("secret")
+            val ok = get("Bearer ${secret.auth}")
+            assertEquals(200, ok.statusCode())
+            assertEquals(42, decodeDashboard(secret.open(ok.body())).updatedAt)
+            current = "rotated"
+            val rotated = SyncKeys.derive("rotated")
+            assertEquals(401, get("Bearer ${secret.auth}").statusCode())
+            assertEquals(200, get("Bearer ${rotated.auth}").statusCode())
             repeat(10) { assertEquals(401, get("Bearer nope").statusCode()) }
-            assertEquals(429, get("Bearer rotated").statusCode())
+            assertEquals(429, get("Bearer ${rotated.auth}").statusCode())
         } finally {
             server.stop()
         }
