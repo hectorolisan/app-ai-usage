@@ -36,7 +36,7 @@ private fun windowLabel(minutes: Long?): String =
 
 /**
  * Response of `GET api.anthropic.com/api/oauth/usage` (undocumented, used by Claude Code `/usage`).
- * New shape: `limits[] {kind, percent, resets_at, scope.model.display_name}`; legacy: `five_hour` / `seven_day`.
+ * New shape: `limits[] {kind, percent, resets_at}`, only `session` and `weekly_all` kept; legacy: `five_hour` / `seven_day`.
  */
 object ClaudeLimitsParser {
     fun parse(body: String): List<Limit> {
@@ -44,13 +44,11 @@ object ClaudeLimitsParser {
         val list = mutableListOf<Limit>()
         (root["limits"] as? JsonArray)?.forEach { el ->
             val l = runCatching { el.jsonObject }.getOrNull() ?: return@forEach
-            val model = l.obj("scope")?.obj("model")?.str("display_name")
             val (label, window) =
-                when (val kind = l.str("kind")) {
+                when (l.str("kind")) {
                     "session" -> "Sesión 5 h" to 300L
                     "weekly_all" -> "Semanal" to 10_080L
-                    "weekly_scoped" -> "Semanal · ${model ?: "modelo"}" to 10_080L
-                    else -> (kind ?: "Límite") to null
+                    else -> return@forEach
                 }
             list += Limit(label, l.double("percent") ?: 0.0, parseTime(l.str("resets_at")), window)
         }

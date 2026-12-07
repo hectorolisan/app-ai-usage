@@ -39,8 +39,9 @@ Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signe
   - `CodexParser`: `~/.codex/sessions/**/rollout-*.jsonl` (`CODEX_HOME`). `event_msg`/`token_count`
     `info.last_token_usage`; `input_tokens` includes `cached_input_tokens`. Model/cwd from `turn_context`.
   - `Limits.kt`: Claude from the undocumented `api.anthropic.com/api/oauth/usage` (token from
-    `.credentials.json` → `claudeAiOauth.accessToken`, only set by the `claude` CLI sign-in, never refreshed,
-    polled at most every 3 min); Codex from the newest `rate_limits` snapshot in its rollouts.
+    `.credentials.json` → `claudeAiOauth.accessToken`, only set by the `claude` CLI sign-in, polled at most every
+    3 min). `LimitsReader` refreshes it like the CLI (`platform.claude.com/v1/oauth/token`, CLI `client_id`) when it
+    expires in < 5 min or on 401, and writes it back to `.credentials.json` keeping the other fields); Codex from the newest `rate_limits` snapshot in its rollouts.
   - `Sessions.kt`: `SessionSnapshot` per transcript (state from the last event) and `at(now)` time adjustments
     (pending Claude tool > 30 s → `Waiting`, no activity > 10 min → `Idle`, hidden).
   - `Aggregate.kt`: `summarize` → today, rolling 7 days, per-day buckets and per-model totals (local time zone).
