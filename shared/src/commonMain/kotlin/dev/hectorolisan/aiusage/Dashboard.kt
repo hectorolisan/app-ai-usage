@@ -1,5 +1,6 @@
 package dev.hectorolisan.aiusage
 
+import dev.hectorolisan.aiusage.usage.AgentLimits
 import dev.hectorolisan.aiusage.usage.UsageSummary
 import kotlinx.serialization.Serializable
 
@@ -7,5 +8,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Dashboard(
     val usage: UsageSummary = UsageSummary(),
+    val limits: List<AgentLimits> = emptyList(),
     val updatedAt: Long = 0,
 )

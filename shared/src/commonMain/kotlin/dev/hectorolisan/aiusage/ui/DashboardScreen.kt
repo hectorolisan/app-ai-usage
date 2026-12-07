@@ -36,6 +36,15 @@ fun DashboardScreen(dashboard: Dashboard) {
                 }
                 DailyChart(usage.days, Modifier.fillMaxWidth())
             }
+            if (dashboard.limits.isNotEmpty()) {
+                if (wide) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        dashboard.limits.forEach { LimitsCard(it, dashboard.updatedAt, Modifier.weight(1f)) }
+                    }
+                } else {
+                    dashboard.limits.forEach { LimitsCard(it, dashboard.updatedAt, Modifier.fillMaxWidth()) }
+                }
+            }
             ModelsCard(usage, Modifier.fillMaxWidth())
         }
     }
