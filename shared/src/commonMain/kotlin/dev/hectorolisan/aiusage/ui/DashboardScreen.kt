@@ -23,6 +23,7 @@ fun DashboardScreen(dashboard: Dashboard) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SessionsCard(dashboard.sessions, dashboard.updatedAt, Modifier.fillMaxWidth())
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     TotalsCard("Hoy", usage.today, Modifier.weight(1f))
