@@ -3,7 +3,6 @@ package dev.hectorolisan.aiusage.goliat
 import dev.hectorolisan.aiusage.usage.AgentState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GoliatTest {
@@ -28,12 +27,5 @@ class GoliatTest {
         assertEquals(waitingOn.size, waitingOff.size + 1)
         assertEquals(0.6f, goliatFrame(null, 0).alpha)
         assertEquals(BASE.size, goliatFrame(AgentState.Done, 0).layers.size)
-    }
-
-    @Test
-    fun headlinePrefersAttention() {
-        assertEquals(AgentState.Waiting, headlineState(listOf(AgentState.Done, AgentState.Waiting, AgentState.Working)))
-        assertEquals(AgentState.Working, headlineState(listOf(AgentState.Thinking, AgentState.Working)))
-        assertNull(headlineState(emptyList()))
     }
 }

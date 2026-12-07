@@ -40,6 +40,7 @@ internal fun weekdayInitial(date: String): String {
 fun TotalsCard(
     title: String,
     totals: Map<Agent, Tokens>,
+    agents: List<Agent>,
     modifier: Modifier = Modifier,
 ) {
     val c = AppTheme.colors
@@ -48,7 +49,7 @@ fun TotalsCard(
         Text(formatTokens(all.total), style = MaterialTheme.typography.headlineLarge, color = c.brand)
         Text("tokens", style = labelStyle(), color = c.mutedForeground)
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Agent.entries.forEach { agent ->
+            agents.forEach { agent ->
                 val t = totals[agent] ?: Tokens()
                 HRow {
                     Dot(agentColor(agent))

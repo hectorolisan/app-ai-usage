@@ -35,6 +35,18 @@ class UsageScannerTest {
     }
 
     @Test
+    fun detectsInstalledAgents() {
+        val root = Files.createTempDirectory("agents").toFile()
+        val dirs = AgentDirs(File(root, "claude"), File(root, "codex"))
+        assertEquals(emptyList(), dirs.installed())
+        dirs.codex.mkdirs()
+        assertEquals(listOf(Agent.Codex), dirs.installed())
+        dirs.claude.mkdirs()
+        assertEquals(listOf(Agent.Claude, Agent.Codex), dirs.installed())
+        root.deleteRecursively()
+    }
+
+    @Test
     fun envOverridesDirs() {
         val dirs = AgentDirs.fromEnv(mapOf("CODEX_HOME" to "/x/codex"), File("/home/me"))
         assertEquals(File("/home/me/.claude"), dirs.claude)

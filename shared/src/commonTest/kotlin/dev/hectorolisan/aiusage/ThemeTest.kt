@@ -1,28 +1,23 @@
 package dev.hectorolisan.aiusage
 
-import dev.hectorolisan.aiusage.ui.Accent
 import dev.hectorolisan.aiusage.ui.appColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class ThemeTest {
     @Test
-    fun parsesAccentKeyWithFallback() {
-        assertEquals(Accent.Teal, Accent.fromKey("teal"))
-        assertEquals(Accent.Default, Accent.fromKey("nope"))
-        assertEquals(Accent.Default, Accent.fromKey(null))
-    }
-
-    @Test
     fun darkModeUsesLightBrandTone() {
-        assertEquals(Accent.Blue.primary, appColors(Accent.Blue, dark = false).brand)
-        assertEquals(Accent.Blue.brandDark, appColors(Accent.Blue, dark = true).brand)
+        val light = appColors(dark = false)
+        val dark = appColors(dark = true)
+        assertEquals(light.primary, light.brand)
+        assertNotEquals(dark.primary, dark.brand)
     }
 
     @Test
     fun settingsRoundTrip() {
         val s = MemorySettings()
-        s.set(ACCENT_KEY, Accent.Rose.name)
-        assertEquals(Accent.Rose, Accent.fromKey(s.get(ACCENT_KEY)))
+        s.set(TOKEN_KEY, "abc")
+        assertEquals("abc", s.get(TOKEN_KEY))
     }
 }

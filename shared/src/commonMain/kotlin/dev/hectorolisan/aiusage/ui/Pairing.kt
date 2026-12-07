@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,33 +26,34 @@ import dev.hectorolisan.aiusage.formatCode
 
 /** Desktop: where the phone should connect. */
 @Composable
-fun PairDialog(
+fun PairCard(
     addresses: List<String>,
     token: String,
-    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val c = AppTheme.colors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onDismiss) { Text("Cerrar") } },
-        title = { Text("Conectar el móvil", style = MaterialTheme.typography.titleLarge) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Abre AI Usage en Android, en la misma red Wi-Fi, e introduce estos datos.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.mutedForeground,
-                )
-                Text("DIRECCIÓN", style = labelStyle(), color = c.mutedForeground)
-                if (addresses.isEmpty()) EmptyText("Sin red local detectada")
-                addresses.forEach {
-                    Text("$it:$SYNC_PORT", style = MaterialTheme.typography.headlineMedium, color = c.brand)
+    Card(modifier, "Conectar el móvil") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "Abre AI Usage en Android, en la misma red Wi-Fi, e introduce estos datos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.mutedForeground,
+            )
+            HRow(gap = 24) {
+                Column {
+                    Text("DIRECCIÓN", style = labelStyle(), color = c.mutedForeground)
+                    if (addresses.isEmpty()) EmptyText("Sin red local detectada")
+                    addresses.forEach {
+                        Text("$it:$SYNC_PORT", style = MaterialTheme.typography.titleLarge, color = c.brand)
+                    }
                 }
-                Text("CÓDIGO", style = labelStyle(), color = c.mutedForeground)
-                Text(formatCode(token), style = MaterialTheme.typography.headlineMedium, color = c.brand)
+                Column {
+                    Text("CÓDIGO", style = labelStyle(), color = c.mutedForeground)
+                    Text(formatCode(token), style = MaterialTheme.typography.titleLarge, color = c.brand)
+                }
             }
-        },
-    )
+        }
+    }
 }
 
 /** Android: enter the desktop address and code. */
@@ -71,7 +70,7 @@ fun PairScreen(
         Card(Modifier.widthIn(max = 420.dp).fillMaxWidth(), "Conectar con el escritorio") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "En la app de escritorio pulsa «Móvil» para ver la dirección y el código.",
+                    "La dirección y el código aparecen al final de la app de escritorio.",
                     style = MaterialTheme.typography.bodySmall,
                     color = c.mutedForeground,
                 )

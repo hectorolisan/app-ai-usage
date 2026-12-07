@@ -4,8 +4,8 @@ This file provides guidance to coding agents when working with code in this repo
 
 ## Project
 
-Native Kotlin app to track AI coding agents (Claude Code, Codex): daily/weekly token usage, usage limits, live
-sessions and Goliat, a pixel-art mascot that animates with the agent state. UI in Spanish.
+Native Kotlin app to track AI coding agents (Claude Code, Codex): daily/weekly token usage, live sessions and
+Goliat, a pixel-art mascot that animates with the agent state. UI in Spanish.
 
 - Kotlin Multiplatform + Compose Multiplatform. Targets: desktop (JVM) and Android.
 - The desktop app reads the agents' local files and serves them over the LAN; the Android app polls it.
@@ -38,19 +38,17 @@ Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signe
     `message.usage`; one response spans several lines with the same `message.id` + `requestId`, last wins.
   - `CodexParser`: `~/.codex/sessions/**/rollout-*.jsonl` (`CODEX_HOME`). `event_msg`/`token_count`
     `info.last_token_usage`; `input_tokens` includes `cached_input_tokens`. Model/cwd from `turn_context`.
-  - `Limits.kt`: Claude from the undocumented `api.anthropic.com/api/oauth/usage` (token from
-    `.credentials.json` → `claudeAiOauth.accessToken`, never refreshed, polled at most every 3 min);
-    Codex from the newest `rate_limits` snapshot in its rollouts.
   - `Sessions.kt`: `SessionSnapshot` per transcript (state from the last event) and `at(now)` time adjustments
     (pending Claude tool > 30 s → `Waiting`, no activity > 10 min → `Idle`, hidden).
   - `Aggregate.kt`: `summarize` → today, rolling 7 days, per-day buckets and per-model totals (local time zone).
+- `AgentDirs.installed()`: agents whose data folder exists → `Dashboard.agents`; the UI lists only those.
 - `desktopApp/desktop/UsageScanner`: walks files modified in the last 8 days, re-parses only when size/mtime
   change. Subagent transcripts (`subagents/`) count for usage but are not sessions.
 - `shared/goliat/`: `GoliatPixels.kt` is generated from `ai-chat/src/components/goliat.tsx` (don't hand-edit);
   `goliatFrame(state, tick)` picks layers/offset/alpha per `AgentState`.
 - `shared/ui/`: `AiUsageTheme` + `AppTheme.colors/mono/pixel`, tokens with shadcn names and the same values as
-  `clock-web` (palette `#333b4b`, Geist / Geist Mono / Geist Pixel). Dark mode follows the system; primary color
-  (`Accent`) persisted under `accent` in `SettingsStore`.
+  `clock-web` (palette `#333b4b`, Geist / Geist Mono / Geist Pixel). Dark mode follows the system. No header: content
+  + credit only; desktop shows `PairCard` at the end of the dashboard, Android a «Desvincular» button.
 - Settings: `java.util.prefs` on desktop (also stores the pairing token), `SharedPreferences` on Android.
 
 ## Conventions
