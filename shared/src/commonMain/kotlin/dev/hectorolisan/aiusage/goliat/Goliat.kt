@@ -126,7 +126,3 @@ fun Goliat(
         }
     }
 }
-
-/** State Goliat shows for several sessions: the one that needs attention first. */
-fun headlineState(states: List<AgentState>): AgentState? =
-    listOf(AgentState.Waiting, AgentState.Working, AgentState.Thinking, AgentState.Done).firstOrNull { it in states }

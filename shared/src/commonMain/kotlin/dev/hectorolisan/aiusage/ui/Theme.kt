@@ -40,10 +40,9 @@ data class AppColors(
     val warning: Color,
 )
 
-fun appColors(
-    accent: Accent,
-    dark: Boolean,
-): AppColors =
+private val PRIMARY = Color(0xFF333B4B)
+
+fun appColors(dark: Boolean): AppColors =
     if (dark) {
         AppColors(
             background = Color(0xFF000000),
@@ -52,10 +51,10 @@ fun appColors(
             muted = Color(0xFF111111),
             mutedForeground = Color(0xFF8A8A97),
             border = Color(0xFF222222),
-            primary = accent.primary,
+            primary = PRIMARY,
             primaryForeground = Color.White,
             // primary is too dark on black: text uses the light tone
-            brand = accent.brandDark,
+            brand = Color(0xFFAAB3C6),
             destructive = Color(0xFFFF6467),
             success = Color(0xFF05DF72),
             warning = Color(0xFFFFB900),
@@ -68,16 +67,16 @@ fun appColors(
             muted = Color(0xFFF4F4F5),
             mutedForeground = Color(0xFF6B6B74),
             border = Color(0xFFE4E4E7),
-            primary = accent.primary,
+            primary = PRIMARY,
             primaryForeground = Color.White,
-            brand = accent.primary,
+            brand = PRIMARY,
             destructive = Color(0xFFE7000B),
             success = Color(0xFF00A63E),
             warning = Color(0xFFE17100),
         )
     }
 
-val LocalAppColors = staticCompositionLocalOf { appColors(Accent.Default, dark = false) }
+val LocalAppColors = staticCompositionLocalOf { appColors(dark = false) }
 val LocalMonoFamily = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 val LocalPixelFamily = staticCompositionLocalOf<FontFamily> { FontFamily.Monospace }
 
@@ -89,11 +88,10 @@ object AppTheme {
 
 @Composable
 fun AiUsageTheme(
-    accent: Accent,
     dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colors = appColors(accent, dark)
+    val colors = appColors(dark)
     val sans =
         FontFamily(
             Font(Res.font.geist_regular, FontWeight.Normal),

@@ -13,7 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import dev.hectorolisan.aiusage.goliat.headlineState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import dev.hectorolisan.aiusage.ui.DashboardScreen
 import dev.hectorolisan.aiusage.ui.PairScreen
 import kotlinx.coroutines.Dispatchers
@@ -83,19 +84,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            App(
-                settings,
-                headlineState(dashboard?.sessions.orEmpty().map { it.state }),
-                actions = {
-                    if (paired) {
-                        TextButton({
-                            token = ""
-                            dashboard = null
-                            settings.set(TOKEN_KEY, "")
-                        }) { Text("Desvincular") }
-                    }
-                },
-            ) {
+            App {
                 val d = dashboard
                 if (!paired || d == null) {
                     PairScreen(host, error) { h, code ->
@@ -105,7 +94,16 @@ class MainActivity : ComponentActivity() {
                         settings.set(TOKEN_KEY, token)
                     }
                 } else {
-                    DashboardScreen(d)
+                    DashboardScreen(d) {
+                        TextButton(
+                            {
+                                token = ""
+                                dashboard = null
+                                settings.set(TOKEN_KEY, "")
+                            },
+                            Modifier.align(Alignment.CenterHorizontally),
+                        ) { Text("Desvincular") }
+                    }
                 }
             }
         }

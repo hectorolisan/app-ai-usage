@@ -1,13 +1,11 @@
 package dev.hectorolisan.aiusage
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -16,9 +14,8 @@ import dev.hectorolisan.aiusage.desktop.DashboardService
 import dev.hectorolisan.aiusage.desktop.SyncServer
 import dev.hectorolisan.aiusage.desktop.lanAddresses
 import dev.hectorolisan.aiusage.desktop.newToken
-import dev.hectorolisan.aiusage.goliat.headlineState
 import dev.hectorolisan.aiusage.ui.DashboardScreen
-import dev.hectorolisan.aiusage.ui.PairDialog
+import dev.hectorolisan.aiusage.ui.PairCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -51,7 +48,7 @@ fun main() {
             }
         }
         val dashboard by service.dashboard.collectAsState()
-        var pairing by remember { mutableStateOf(false) }
+        val addresses = remember { lanAddresses() }
         Window(
             onCloseRequest = {
                 server.stop()
@@ -60,13 +57,8 @@ fun main() {
             title = "AI Usage",
             state = rememberWindowState(width = 1100.dp, height = 760.dp),
         ) {
-            App(
-                settings,
-                headlineState(dashboard.sessions.map { it.state }),
-                actions = { TextButton({ pairing = true }) { Text("Móvil") } },
-            ) {
-                DashboardScreen(dashboard)
-                if (pairing) PairDialog(lanAddresses(), token) { pairing = false }
+            App {
+                DashboardScreen(dashboard) { PairCard(addresses, token, Modifier.fillMaxWidth()) }
             }
         }
     }

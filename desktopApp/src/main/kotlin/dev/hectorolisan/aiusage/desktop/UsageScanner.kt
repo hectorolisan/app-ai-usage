@@ -15,6 +15,13 @@ data class AgentDirs(
     val claude: File,
     val codex: File,
 ) {
+    /** Agents whose data folder exists on this machine. */
+    fun installed(): List<Agent> =
+        buildList {
+            if (claude.isDirectory) add(Agent.Claude)
+            if (codex.isDirectory) add(Agent.Codex)
+        }
+
     companion object {
         fun fromEnv(
             env: Map<String, String> = System.getenv(),
