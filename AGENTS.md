@@ -8,9 +8,10 @@ Native Kotlin app to track AI coding agents (Claude Code, Codex): daily/weekly t
 sessions and Goliat, a pixel-art mascot that animates with the agent state. UI in Spanish.
 
 - Kotlin Multiplatform + Compose Multiplatform. Targets: desktop (JVM) and Android.
-- The desktop app reads the agents' local files; the Android app connects to it over the LAN.
-- Kotlin 2.5, Compose Multiplatform 1.13, AGP 9.5 (`com.android.kotlin.multiplatform.library`), Gradle 9.9.
-- ktlint 2 (CLI via `JavaExec`, no plugin), kotlin.test. No UI/E2E tests.
+- The desktop app reads the agents' local files and serves them over the LAN; the Android app polls it.
+- Kotlin 2.5, Compose Multiplatform 1.13, AGP 9.5 (`com.android.kotlin.multiplatform.library`), Gradle 9.9,
+  Ktor 3.6 (CIO server, desktop only), kotlinx.serialization, kotlinx-datetime.
+- ktlint 2 (CLI via `JavaExec` in the root build, no plugin), kotlin.test. No UI/E2E tests.
 
 ## Commands
 
@@ -27,19 +28,34 @@ Verify with `./gradlew ktlintCheck allTests :desktopApp:test`.
 
 ## Architecture
 
-- `shared/`: KMP module (`jvm` + `androidLibrary`). Models, pure logic, Compose UI and theme.
-  - `ui/Theme.kt`: `AiUsageTheme` + `AppTheme.colors/mono/pixel`. Tokens with shadcn names, same values as
-    `clock-web` (palette `#333b4b`, Geist / Geist Mono / Geist Pixel). Dark mode follows the system.
-  - `ui/Accent.kt`: primary color choices (Tailwind 4 tones). Persisted under `accent` in `SettingsStore`.
-  - `ui/Credit.kt`: footer credit (Canary flag pixel heart + link).
-  - `composeResources/font/`: Geist TTFs (OFL, license in `composeResources/files/`).
-- `desktopApp/`: JVM entry point, `java.util.prefs` settings.
-- `androidApp/`: Android entry point, `SharedPreferences` settings.
+- **Data flow**: `desktopApp` scans files → `DashboardService` builds a `Dashboard` (shared, `@Serializable`)
+  every 15 s → rendered by `DashboardScreen` and served as JSON by `SyncServer` (`GET /api/dashboard`, port 47821,
+  `Authorization: Bearer <token>`). Android fetches the same JSON every 5 s and renders the same screen.
+- **Sources** (`shared/usage/`, pure functions, no IO):
+  - `ClaudeParser`: `~/.claude/projects/**/*.jsonl` (`CLAUDE_CONFIG_DIR` overrides). `assistant` lines with
+    `message.usage`; one response spans several lines with the same `message.id` + `requestId`, last wins.
+  - `CodexParser`: `~/.codex/sessions/**/rollout-*.jsonl` (`CODEX_HOME`). `event_msg`/`token_count`
+    `info.last_token_usage`; `input_tokens` includes `cached_input_tokens`. Model/cwd from `turn_context`.
+  - `Limits.kt`: Claude from the undocumented `api.anthropic.com/api/oauth/usage` (token from
+    `.credentials.json` → `claudeAiOauth.accessToken`, never refreshed, polled at most every 3 min);
+    Codex from the newest `rate_limits` snapshot in its rollouts.
+  - `Sessions.kt`: `SessionSnapshot` per transcript (state from the last event) and `at(now)` time adjustments
+    (pending Claude tool > 30 s → `Waiting`, no activity > 10 min → `Idle`, hidden).
+  - `Aggregate.kt`: `summarize` → today, rolling 7 days, per-day buckets and per-model totals (local time zone).
+- `desktopApp/desktop/UsageScanner`: walks files modified in the last 8 days, re-parses only when size/mtime
+  change. Subagent transcripts (`subagents/`) count for usage but are not sessions.
+- `shared/goliat/`: `GoliatPixels.kt` is generated from `ai-chat/src/components/goliat.tsx` (don't hand-edit);
+  `goliatFrame(state, tick)` picks layers/offset/alpha per `AgentState`.
+- `shared/ui/`: `AiUsageTheme` + `AppTheme.colors/mono/pixel`, tokens with shadcn names and the same values as
+  `clock-web` (palette `#333b4b`, Geist / Geist Mono / Geist Pixel). Dark mode follows the system; primary color
+  (`Accent`) persisted under `accent` in `SettingsStore`.
+- Settings: `java.util.prefs` on desktop (also stores the pairing token), `SharedPreferences` on Android.
 
 ## Conventions
 
-- Use `AppTheme.colors` tokens, never hardcoded colors in UI.
-- Pure logic in `shared/commonMain` with tests in `commonTest`.
+- Use `AppTheme.colors` tokens, never hardcoded colors in UI (agent colors live in `agentColor`).
+- Pure logic in `shared/commonMain` with tests in `commonTest`; IO only in the platform modules.
+- New `Dashboard` fields need defaults so older clients keep decoding (`ignoreUnknownKeys`).
 - UI text in Spanish; code, comments and docs in English. Minimal comments.
 - Versions in `gradle/libs.versions.toml`. No Dependabot: dependencies are updated by hand.
 - CI actions pinned to SHA with version comment.

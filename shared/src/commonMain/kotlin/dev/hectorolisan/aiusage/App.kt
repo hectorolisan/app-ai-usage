@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ fun App(
     settings: SettingsStore,
     goliatState: AgentState? = null,
     dark: Boolean = isSystemInDarkTheme(),
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable () -> Unit = {},
 ) {
     var accent by remember { mutableStateOf(Accent.fromKey(settings.get(ACCENT_KEY))) }
@@ -51,6 +53,7 @@ fun App(
                     Goliat(goliatState, 36.dp)
                     Text("AI Usage", style = MaterialTheme.typography.titleLarge, color = AppTheme.colors.brand)
                     Spacer(Modifier.weight(1f))
+                    actions()
                     AccentPicker(accent) {
                         accent = it
                         settings.set(ACCENT_KEY, it.name)

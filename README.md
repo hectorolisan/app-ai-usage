@@ -1,51 +1,78 @@
 # AI Usage
 
 Native Kotlin app to track your AI coding agents: daily and weekly token usage, usage limits, live sessions and
-Goliat, a pixel-art mascot that reacts to what the agent is doing.
+Goliat, a pixel-art mascot that reacts to what the agent is doing. Desktop app plus an Android companion.
 
 - **Kotlin Multiplatform** — shared code for desktop (JVM) and Android.
 - **Compose Multiplatform** — declarative UI with Material 3.
+- **Ktor** — LAN server that feeds the Android app.
+- **kotlinx.serialization** + **kotlinx-datetime** — JSON parsing and local-day buckets.
 - **Geist** — Geist, Geist Mono and Geist Pixel fonts.
 - **ktlint** — linting and formatting; **kotlin.test** — unit tests.
 - **Gradle** — build, with version catalog and wrapper.
 
 ![cover](./public/cover.webp)
 
+## Features
+
+- **Usage**: tokens today and over the last 7 days per agent (input, output, cache), daily chart and per-model totals.
+- **Limits**: Claude 5-hour and weekly limits, Codex primary/secondary rate limits, with reset countdown.
+- **Live agents**: sessions active in the last 10 minutes with project, title, model, tokens and state
+  (thinking, using a tool, waiting for approval, done).
+- **Goliat**: animated mascot per state (speech bubble while thinking, bobbing while using tools, blinking
+  bubble while waiting, calm when done, dimmed when idle).
+- **Android**: tap «Móvil» on desktop, enter the address and code on the phone (same Wi-Fi).
+- **Theme**: follows the system light/dark mode, with a primary color picker.
+
+### Data sources
+
+| Agent       | Usage and sessions                                   | Limits                                              |
+| :---------- | :--------------------------------------------------- | :-------------------------------------------------- |
+| Claude Code | `~/.claude/projects/**/*.jsonl` (`CLAUDE_CONFIG_DIR`) | `api.anthropic.com/api/oauth/usage` (claude.ai sign-in in `~/.claude/.credentials.json`) |
+| Codex       | `~/.codex/sessions/**/rollout-*.jsonl` (`CODEX_HOME`) | `rate_limits` in the latest rollout                 |
+
+> Everything is read locally; the only outgoing request is the Claude usage endpoint, with your own token. Prompts
+> and replies are never read beyond the fields listed above.
+
 ## Project Structure
 
 ```
 /
-├── androidApp/                  # Android entry point
-├── desktopApp/                  # Desktop entry point
+├── androidApp/                  # Android entry point + LAN client
+├── desktopApp/
+│   └── src/main/kotlin/.../aiusage/
+│       ├── desktop/
+│       │   ├── DashboardService.kt  # Builds the dashboard every 15 s
+│       │   ├── LimitsReader.kt      # Claude endpoint + Codex rate limits
+│       │   ├── SyncServer.kt        # Ktor LAN server with bearer token
+│       │   └── UsageScanner.kt      # Cached transcript scanner
+│       └── Main.kt                  # Window, refresh loop, pairing dialog
 ├── shared/
 │   └── src/
 │       ├── commonMain/
-│       │   ├── composeResources/
-│       │   │   └── font/        # Geist TTFs
+│       │   ├── composeResources/font/   # Geist TTFs
 │       │   └── kotlin/.../aiusage/
-│       │       ├── ui/
-│       │       │   ├── Accent.kt        # Primary color choices
-│       │       │   ├── AccentPicker.kt  # Color picker
-│       │       │   ├── Credit.kt        # Footer credit
-│       │       │   └── Theme.kt         # Tokens, typography, dark mode
-│       │       ├── App.kt               # Base layout
-│       │       ├── Format.kt            # Number formatting
-│       │       └── Settings.kt          # Key-value settings store
-│       └── commonTest/          # Unit tests
-├── gradle/libs.versions.toml    # Dependency versions
-└── build.gradle.kts             # ktlint tasks
+│       │       ├── goliat/          # Mascot sprite and animations
+│       │       ├── ui/              # Theme, cards, dashboard and pairing screens
+│       │       ├── usage/           # Parsers, limits, sessions, aggregation
+│       │       ├── App.kt           # Base layout (header, content, credit)
+│       │       ├── Dashboard.kt     # Data shared by desktop and Android
+│       │       └── Sync.kt          # JSON, auth and pairing helpers
+│       └── commonTest/              # Unit tests
+├── gradle/libs.versions.toml        # Dependency versions
+└── build.gradle.kts                 # ktlint tasks
 ```
 
 ## Available Scripts
 
-| Command                                               | Action                      |
-| :---------------------------------------------------- | :-------------------------- |
-| `./gradlew :desktopApp:run`                           | Run the desktop app         |
-| `./gradlew :androidApp:assembleDebug`                 | Build the debug APK         |
+| Command                                                 | Action                     |
+| :------------------------------------------------------ | :------------------------- |
+| `./gradlew :desktopApp:run`                             | Run the desktop app        |
+| `./gradlew :androidApp:assembleDebug`                   | Build the debug APK        |
 | `./gradlew :desktopApp:packageDistributionForCurrentOS` | Build the native installer |
-| `./gradlew ktlintCheck`                               | Lint                        |
-| `./gradlew ktlintFormat`                              | Fix lint issues             |
-| `./gradlew allTests :desktopApp:test`                 | Run unit tests              |
+| `./gradlew ktlintCheck`                                 | Lint                       |
+| `./gradlew ktlintFormat`                                | Fix lint issues            |
+| `./gradlew allTests :desktopApp:test`                   | Run unit tests             |
 
 ---
 
