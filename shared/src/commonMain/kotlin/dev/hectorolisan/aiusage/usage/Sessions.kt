@@ -2,6 +2,8 @@ package dev.hectorolisan.aiusage.usage
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 @Serializable
@@ -62,6 +64,20 @@ fun liveSessions(
         .filter { it.state != AgentState.Idle }
         .sortedByDescending { it.lastActivity }
 
+private val LOCAL_COMMAND = Regex("""^\s*<(command-name|local-command-)""")
+
+/** Slash commands run locally (`/login`, `/list-agents`…) and their meta lines never reach the model. */
+private fun isLocalCommand(o: JsonObject): Boolean {
+    if (o.str("type") != "user") return false
+    if (o.str("isMeta") == "true") return true
+    val content = o.obj("message")?.get("content") ?: return false
+    val text =
+        (content as? JsonPrimitive)?.content
+            ?: (content as? JsonArray)
+                ?.firstNotNullOfOrNull { runCatching { it.jsonObject.str("text") }.getOrNull() }
+    return text != null && LOCAL_COMMAND.containsMatchIn(text)
+}
+
 object ClaudeSession {
     fun snapshot(lines: List<String>): SessionSnapshot? {
         var state: AgentState? = null
@@ -79,7 +95,7 @@ object ClaudeSession {
                 }
 
                 "user", "assistant" -> {
-                    if (o.str("isSidechain") == "true") continue
+                    if (o.str("isSidechain") == "true" || isLocalCommand(o)) continue
                     val ts = parseTime(o.str("timestamp")) ?: continue
                     last = maxOf(last, ts)
                     sessionId = o.str("sessionId") ?: sessionId
