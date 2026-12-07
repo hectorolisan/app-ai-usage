@@ -1,6 +1,7 @@
 package dev.hectorolisan.aiusage.desktop
 
 import dev.hectorolisan.aiusage.Dashboard
+import dev.hectorolisan.aiusage.usage.Agent
 import dev.hectorolisan.aiusage.usage.summarize
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,11 +13,18 @@ class DashboardService(
     dirs: AgentDirs = AgentDirs.fromEnv(),
 ) {
     private val scanner = UsageScanner(dirs)
+    private val limits = LimitsReader(dirs)
     private val state = MutableStateFlow(Dashboard())
     val dashboard: StateFlow<Dashboard> = state.asStateFlow()
 
     fun refresh(now: Long = System.currentTimeMillis()) {
         val events = scanner.scan(now)
-        state.value = Dashboard(usage = summarize(events, now, TimeZone.currentSystemDefault()), updatedAt = now)
+        val codexFiles = scanner.files(now).filter { it.first == Agent.Codex }.map { it.second }
+        state.value =
+            Dashboard(
+                usage = summarize(events, now, TimeZone.currentSystemDefault()),
+                limits = listOf(limits.claude(now), limits.codex(codexFiles)),
+                updatedAt = now,
+            )
     }
 }

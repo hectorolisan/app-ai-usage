@@ -12,4 +12,13 @@ class FormatTest {
         assertEquals("3.5M", formatTokens(3_456_789))
         assertEquals("1.1B", formatTokens(1_100_000_000))
     }
+
+    @Test
+    fun formatsTimeUntil() {
+        val m = 60_000L
+        assertEquals("ahora", formatUntil(0, 5))
+        assertEquals("42 min", formatUntil(42 * m, 0))
+        assertEquals("2 h 05 min", formatUntil(125 * m, 0))
+        assertEquals("3 d 4 h", formatUntil((3 * 1440 + 4 * 60) * m, 0))
+    }
 }
