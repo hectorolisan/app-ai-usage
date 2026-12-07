@@ -2,7 +2,10 @@ package dev.hectorolisan.aiusage.desktop
 
 import dev.hectorolisan.aiusage.usage.Agent
 import dev.hectorolisan.aiusage.usage.ClaudeParser
+import dev.hectorolisan.aiusage.usage.ClaudeSession
 import dev.hectorolisan.aiusage.usage.CodexParser
+import dev.hectorolisan.aiusage.usage.CodexSession
+import dev.hectorolisan.aiusage.usage.SessionSnapshot
 import dev.hectorolisan.aiusage.usage.UsageEvent
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -32,6 +35,7 @@ class UsageScanner(
         val mtime: Long,
         val size: Long,
         val events: List<UsageEvent>,
+        val session: SessionSnapshot?,
     )
 
     private val cache = ConcurrentHashMap<String, Cached>()
@@ -50,30 +54,45 @@ class UsageScanner(
         return walk(File(dirs.claude, "projects"), Agent.Claude) + walk(File(dirs.codex, "sessions"), Agent.Codex)
     }
 
-    fun scan(now: Long = System.currentTimeMillis()): List<UsageEvent> {
+    data class Result(
+        val events: List<UsageEvent>,
+        val sessions: List<SessionSnapshot>,
+    )
+
+    fun scan(now: Long = System.currentTimeMillis()): Result {
         val files = files(now)
         val live = files.map { it.second.path }.toSet()
         cache.keys.retainAll(live)
-        return files.flatMap { (agent, file) -> read(agent, file) }
+        val read = files.map { (agent, file) -> read(agent, file) }
+        return Result(read.flatMap { it.events }, read.mapNotNull { it.session })
     }
 
     private fun read(
         agent: Agent,
         file: File,
-    ): List<UsageEvent> {
+    ): Cached {
         val mtime = file.lastModified()
         val size = file.length()
-        cache[file.path]?.takeIf { it.mtime == mtime && it.size == size }?.let { return it.events }
-        val events =
-            runCatching {
-                file.useLines(Charsets.UTF_8) { lines ->
-                    when (agent) {
-                        Agent.Claude -> ClaudeParser.parse(lines)
-                        Agent.Codex -> CodexParser.parse(lines)
-                    }
+        cache[file.path]?.takeIf { it.mtime == mtime && it.size == size }?.let { return it }
+        val lines = runCatching { file.readLines(Charsets.UTF_8) }.getOrDefault(emptyList())
+        // subagent transcripts count for usage but are not sessions of their own
+        val isSubagent = file.parentFile?.name == "subagents"
+        val cached =
+            when (agent) {
+                Agent.Claude -> {
+                    Cached(
+                        mtime,
+                        size,
+                        ClaudeParser.parse(lines.asSequence()),
+                        if (isSubagent) null else ClaudeSession.snapshot(lines),
+                    )
                 }
-            }.getOrDefault(emptyList())
-        cache[file.path] = Cached(mtime, size, events)
-        return events
+
+                Agent.Codex -> {
+                    Cached(mtime, size, CodexParser.parse(lines.asSequence()), CodexSession.snapshot(lines))
+                }
+            }
+        cache[file.path] = cached
+        return cached
     }
 }

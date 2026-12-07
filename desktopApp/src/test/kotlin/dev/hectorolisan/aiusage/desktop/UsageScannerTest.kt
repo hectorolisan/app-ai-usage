@@ -25,11 +25,12 @@ class UsageScannerTest {
             )
         }
         val scanner = UsageScanner(dirs)
-        val first = scanner.scan()
+        val first = scanner.scan().events
         assertEquals(setOf(Agent.Claude, Agent.Codex), first.map { it.agent }.toSet())
+        assertEquals(listOf(Agent.Claude), scanner.scan().sessions.map { it.agent })
 
         claudeFile.appendText(claudeLine.replace("\"id\":\"m\"", "\"id\":\"m2\"") + "\n")
-        assertEquals(3, scanner.scan().size)
+        assertEquals(3, scanner.scan().events.size)
         root.deleteRecursively()
     }
 
