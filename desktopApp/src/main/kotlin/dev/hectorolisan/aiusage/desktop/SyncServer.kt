@@ -3,6 +3,7 @@ package dev.hectorolisan.aiusage.desktop
 import dev.hectorolisan.aiusage.DASHBOARD_PATH
 import dev.hectorolisan.aiusage.Dashboard
 import dev.hectorolisan.aiusage.SYNC_PORT
+import dev.hectorolisan.aiusage.SyncKeys
 import dev.hectorolisan.aiusage.encodeDashboard
 import dev.hectorolisan.aiusage.isAuthorized
 import io.ktor.http.ContentType
@@ -12,6 +13,7 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.plugins.origin
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
@@ -76,7 +78,7 @@ class AuthThrottle(
     }
 }
 
-/** Serves the current [Dashboard] as JSON to paired devices (Bearer token, read on every request). */
+/** Serves the current [Dashboard] sealed with keys derived from the pairing code (read on every request). */
 class SyncServer(
     private val token: () -> String,
     private val dashboard: () -> Dashboard,
@@ -84,6 +86,14 @@ class SyncServer(
 ) {
     private var server: EmbeddedServer<*, *>? = null
     private val throttle = AuthThrottle()
+
+    @Volatile private var cached: Pair<String, SyncKeys>? = null
+
+    private fun keys(): SyncKeys {
+        val t = token()
+        cached?.let { (k, v) -> if (k == t) return v }
+        return SyncKeys.derive(t).also { cached = t to it }
+    }
 
     fun start() {
         server =
@@ -98,7 +108,8 @@ class SyncServer(
                                 call.respondText("too many attempts", status = HttpStatusCode.TooManyRequests)
                             }
 
-                            !isAuthorized(call.request.headers[HttpHeaders.Authorization], token()) -> {
+                            token().isEmpty() ||
+                                !isAuthorized(call.request.headers[HttpHeaders.Authorization], keys().auth) -> {
                                 throttle.fail(ip, now)
                                 System.err.println("Sync: rejected code from $ip")
                                 call.respondText("unauthorized", status = HttpStatusCode.Unauthorized)
@@ -106,7 +117,11 @@ class SyncServer(
 
                             else -> {
                                 throttle.reset(ip)
-                                call.respondText(encodeDashboard(dashboard()), ContentType.Application.Json)
+                                call
+                                    .respondBytes(
+                                        keys().seal(encodeDashboard(dashboard())),
+                                        ContentType.Application.OctetStream,
+                                    )
                             }
                         }
                     }

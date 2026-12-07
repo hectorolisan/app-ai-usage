@@ -31,8 +31,9 @@ Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signe
 ## Architecture
 
 - **Data flow**: `desktopApp` scans files → `DashboardService` builds a `Dashboard` (shared, `@Serializable`)
-  every 15 s → rendered by `DashboardScreen` and served as JSON by `SyncServer` (`GET /api/dashboard`, port 47821,
-  `Authorization: Bearer <token>`). Android fetches the same JSON every 5 s and renders the same screen.
+  every 15 s → rendered by `DashboardScreen` and served by `SyncServer` (`GET /api/dashboard`, port 47821). The
+  pairing code never travels: `SyncKeys` (`shared/jvmCommonMain`, PBKDF2) derives `Authorization: Bearer <auth>` and an
+  AES-GCM key; the response is the sealed JSON. Android fetches it every 5 s and renders the same screen.
 - **Sources** (`shared/usage/`, pure functions, no IO):
   - `ClaudeParser`: `~/.claude/projects/**/*.jsonl` (`CLAUDE_CONFIG_DIR` overrides). `assistant` lines with
     `message.usage`; one response spans several lines with the same `message.id` + `requestId`, last wins.

@@ -65,7 +65,7 @@ Set-NetConnectionProfile -InterfaceAlias Ethernet -NetworkCategory Public
 │       ├── desktop/
 │       │   ├── DashboardService.kt  # Builds the dashboard every 15 s
 │       │   ├── LimitsReader.kt      # Claude endpoint + Codex rate limits
-│       │   ├── SyncServer.kt        # Ktor LAN server with bearer token
+│       │   ├── SyncServer.kt        # Ktor LAN server, AES-GCM sealed responses
 │       │   └── UsageScanner.kt      # Cached transcript scanner
 │       └── Main.kt                  # Window, refresh loop, pairing card
 ├── shared/

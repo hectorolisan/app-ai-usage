@@ -42,20 +42,34 @@ class SyncError(
     val unauthorized: Boolean = false,
 ) : Exception(message)
 
-/** GET the desktop dashboard; blocking, call from IO. */
+private const val MAX_BODY = 4 shl 20
+
+/** GET the sealed desktop dashboard; blocking, call from IO. */
 fun fetchDashboard(
     host: String,
-    token: String,
+    keys: SyncKeys,
 ): Dashboard {
     val conn = URL(syncUrl(host) + DASHBOARD_PATH).openConnection() as HttpURLConnection
     try {
         conn.connectTimeout = 4000
         conn.readTimeout = 6000
-        conn.setRequestProperty("Authorization", "Bearer $token")
+        conn.setRequestProperty("Authorization", "Bearer ${keys.auth}")
         return when (conn.responseCode) {
-            200 -> decodeDashboard(conn.inputStream.bufferedReader().readText())
-            401 -> throw SyncError("Código incorrecto o regenerado en el escritorio", unauthorized = true)
-            else -> throw SyncError("Error HTTP ${conn.responseCode}")
+            200 -> {
+                val body = conn.inputStream.use { it.readNBytes(MAX_BODY + 1) }
+                if (body.size > MAX_BODY) throw SyncError("Respuesta demasiado grande")
+                val json =
+                    runCatching { keys.open(body) }.getOrElse { throw SyncError("Respuesta no válida del escritorio") }
+                decodeDashboard(json)
+            }
+
+            401 -> {
+                throw SyncError("Código incorrecto o regenerado en el escritorio", unauthorized = true)
+            }
+
+            else -> {
+                throw SyncError("Error HTTP ${conn.responseCode}")
+            }
         }
     } finally {
         conn.disconnect()
@@ -87,8 +101,10 @@ class MainActivity : ComponentActivity() {
             val paired = host.isNotBlank() && token.isNotBlank()
 
             LaunchedEffect(host, token) {
-                while (paired) {
-                    val result = withContext(Dispatchers.IO) { runCatching { fetchDashboard(host, token) } }
+                if (!paired) return@LaunchedEffect
+                val keys = withContext(Dispatchers.Default) { SyncKeys.derive(token) }
+                while (true) {
+                    val result = withContext(Dispatchers.IO) { runCatching { fetchDashboard(host, keys) } }
                     result
                         .onSuccess {
                             dashboard = it
