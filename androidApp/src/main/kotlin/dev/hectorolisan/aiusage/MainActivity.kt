@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import dev.hectorolisan.aiusage.ui.DashboardScreen
 
 class AndroidSettings(
     private val prefs: SharedPreferences,
@@ -23,6 +24,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val settings = AndroidSettings(getSharedPreferences("settings", Context.MODE_PRIVATE))
-        setContent { App(settings) }
+        setContent { App(settings) { DashboardScreen(Dashboard()) } }
     }
 }
