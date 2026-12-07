@@ -62,6 +62,8 @@ class SessionsTest {
         val done = ClaudeSession.snapshot(listOf(claude("assistant", 0, "[]", "end_turn"), caveat, login, stdout))!!
         assertEquals(AgentState.Done, done.state)
         assertEquals(t0, done.lastActivity)
+        val stopped = ClaudeSession.snapshot(listOf(claude("user", 0), claude("assistant", 1, "[]", "stop_sequence")))!!
+        assertEquals(AgentState.Done, stopped.state)
     }
 
     @Test
