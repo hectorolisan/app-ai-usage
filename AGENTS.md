@@ -25,6 +25,8 @@ sessions and Goliat, a pixel-art mascot that animates with the agent state. UI i
 
 Verify with `./gradlew ktlintCheck allTests :desktopApp:test`.
 
+Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signed APK into a GitHub Release.
+
 ## Architecture
 
 - `shared/`: KMP module (`jvm` + `androidLibrary`). Models, pure logic, Compose UI and theme.
