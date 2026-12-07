@@ -50,6 +50,21 @@ class SessionsTest {
     }
 
     @Test
+    fun localCommandsAreNotSessionActivity() {
+        val caveat = """{"type":"user","isMeta":true,"timestamp":"2026-12-07T10:00:01Z","message":{"content":"x"}}"""
+        val login =
+            """{"type":"user","timestamp":"2026-12-07T10:00:02Z","message":""" +
+                """{"content":"<command-name>/login</command-name>"}}"""
+        val stdout =
+            """{"type":"user","timestamp":"2026-12-07T10:00:03Z","message":""" +
+                """{"content":[{"type":"text","text":"<local-command-stdout>ok</local-command-stdout>"}]}}"""
+        assertNull(ClaudeSession.snapshot(listOf(caveat, login, stdout)))
+        val done = ClaudeSession.snapshot(listOf(claude("assistant", 0, "[]", "end_turn"), caveat, login, stdout))!!
+        assertEquals(AgentState.Done, done.state)
+        assertEquals(t0, done.lastActivity)
+    }
+
+    @Test
     fun timeAdjustments() {
         val s = SessionSnapshot(Agent.Claude, "s", "p", "m", t0, AgentState.Working, "Bash")
         assertEquals(AgentState.Working, s.at(t0 + 5_000).state)
