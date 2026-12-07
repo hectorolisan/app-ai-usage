@@ -36,8 +36,11 @@ kotlin {
         androidResources { enable = true }
     }
 
+    compilerOptions { optIn.add("kotlin.time.ExperimentalTime") }
+
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.kotlinx.datetime)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
