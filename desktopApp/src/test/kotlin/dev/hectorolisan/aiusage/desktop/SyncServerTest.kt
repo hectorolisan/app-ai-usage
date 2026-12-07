@@ -1,0 +1,44 @@
+package dev.hectorolisan.aiusage.desktop
+
+import dev.hectorolisan.aiusage.DASHBOARD_PATH
+import dev.hectorolisan.aiusage.Dashboard
+import dev.hectorolisan.aiusage.decodeDashboard
+import java.net.ServerSocket
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SyncServerTest {
+    @Test
+    fun servesDashboardOnlyWithToken() {
+        val port = ServerSocket(0).use { it.localPort }
+        val server = SyncServer("secret", { Dashboard(updatedAt = 42) }, port).apply { start() }
+        try {
+            val client = HttpClient.newHttpClient()
+
+            fun get(auth: String?): HttpResponse<String> {
+                val b = HttpRequest.newBuilder(URI("http://127.0.0.1:$port$DASHBOARD_PATH"))
+                auth?.let { b.header("Authorization", it) }
+                return client.send(b.build(), HttpResponse.BodyHandlers.ofString())
+            }
+            assertEquals(401, get(null).statusCode())
+            assertEquals(401, get("Bearer nope").statusCode())
+            val ok = get("Bearer secret")
+            assertEquals(200, ok.statusCode())
+            assertEquals(42, decodeDashboard(ok.body()).updatedAt)
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun tokensAreRandomHex() {
+        val a = newToken()
+        assertEquals(16, a.length)
+        assert(a.all { it in "0123456789abcdef" })
+        assert(a != newToken())
+    }
+}

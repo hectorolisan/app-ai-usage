@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.ktor.server.cio)
     testImplementation(kotlin("test"))
 }
 
