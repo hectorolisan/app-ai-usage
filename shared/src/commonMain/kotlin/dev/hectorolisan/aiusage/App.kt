@@ -1,5 +1,6 @@
 package dev.hectorolisan.aiusage
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,21 +22,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.hectorolisan.aiusage.goliat.Goliat
 import dev.hectorolisan.aiusage.ui.Accent
 import dev.hectorolisan.aiusage.ui.AccentPicker
 import dev.hectorolisan.aiusage.ui.AiUsageTheme
 import dev.hectorolisan.aiusage.ui.AppTheme
 import dev.hectorolisan.aiusage.ui.Credit
+import dev.hectorolisan.aiusage.usage.AgentState
 
 const val ACCENT_KEY = "accent"
 
 @Composable
 fun App(
     settings: SettingsStore,
+    goliatState: AgentState? = null,
+    dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit = {},
 ) {
     var accent by remember { mutableStateOf(Accent.fromKey(settings.get(ACCENT_KEY))) }
-    AiUsageTheme(accent) {
+    AiUsageTheme(accent, dark) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(
@@ -43,6 +48,7 @@ fun App(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    Goliat(goliatState, 36.dp)
                     Text("AI Usage", style = MaterialTheme.typography.titleLarge, color = AppTheme.colors.brand)
                     Spacer(Modifier.weight(1f))
                     AccentPicker(accent) {

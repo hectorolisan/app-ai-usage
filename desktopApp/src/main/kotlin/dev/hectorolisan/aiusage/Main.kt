@@ -8,6 +8,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.hectorolisan.aiusage.desktop.DashboardService
+import dev.hectorolisan.aiusage.goliat.headlineState
 import dev.hectorolisan.aiusage.ui.DashboardScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -43,7 +44,7 @@ fun main() {
             title = "AI Usage",
             state = rememberWindowState(width = 1100.dp, height = 760.dp),
         ) {
-            App(settings) { DashboardScreen(dashboard) }
+            App(settings, headlineState(dashboard.sessions.map { it.state })) { DashboardScreen(dashboard) }
         }
     }
 }
