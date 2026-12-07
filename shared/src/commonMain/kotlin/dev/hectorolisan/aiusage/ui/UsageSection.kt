@@ -133,7 +133,7 @@ fun ModelsCard(
                         )
                         Text(formatTokens(m.tokens.total), style = MaterialTheme.typography.labelMedium)
                     }
-                    Canvas(Modifier.fillMaxWidth().height(4.dp).padding(top = 2.dp)) {
+                    Canvas(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp)) {
                         drawRoundRect(c.muted, cornerRadius = CornerRadius(2f))
                         drawRoundRect(
                             agentColor(m.agent),

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.hectorolisan.aiusage.formatTokens
+import dev.hectorolisan.aiusage.goliat.Goliat
 import dev.hectorolisan.aiusage.usage.AgentState
 import dev.hectorolisan.aiusage.usage.SessionSnapshot
 
@@ -40,7 +41,20 @@ private fun SessionRow(
     now: Long,
 ) {
     val c = AppTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    HRow(gap = 12) {
+        Goliat(s.state, 36.dp)
+        SessionInfo(s, now, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun SessionInfo(
+    s: SessionSnapshot,
+    now: Long,
+    modifier: Modifier,
+) {
+    val c = AppTheme.colors
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         HRow {
             Dot(agentColor(s.agent))
             Text(
@@ -67,12 +81,11 @@ private fun SessionRow(
                 s.state.label + (s.tool?.let { " · $it" } ?: ""),
                 style = labelStyle(),
                 color = stateColor(s.state),
-                modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("${s.model} · ${formatAgo(s.lastActivity, now)}", style = labelStyle(), color = c.mutedForeground)
         }
+        Text("${s.model} · ${formatAgo(s.lastActivity, now)}", style = labelStyle(), color = c.mutedForeground)
     }
 }
 
