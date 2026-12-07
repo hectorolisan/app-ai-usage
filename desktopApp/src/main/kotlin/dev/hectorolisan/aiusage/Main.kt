@@ -58,7 +58,7 @@ fun main() {
             state = rememberWindowState(width = 1100.dp, height = 760.dp),
         ) {
             App {
-                DashboardScreen(dashboard) { PairCard(addresses, token, Modifier.fillMaxWidth()) }
+                DashboardScreen(dashboard, header = { PairCard(addresses, token, Modifier.fillMaxWidth()) })
             }
         }
     }

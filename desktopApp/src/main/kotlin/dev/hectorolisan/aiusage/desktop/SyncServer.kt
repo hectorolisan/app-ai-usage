@@ -31,6 +31,7 @@ fun lanAddresses(): List<String> =
             .filterIsInstance<Inet4Address>()
             .filter { it.isSiteLocalAddress }
             .map { it.hostAddress }
+            .sortedBy { if (it.startsWith("192.168.")) 0 else 1 }
     }.getOrDefault(emptyList())
 
 /** Serves the current [Dashboard] as JSON to paired devices (Bearer token). */

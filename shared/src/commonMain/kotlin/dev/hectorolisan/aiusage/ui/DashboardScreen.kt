@@ -21,6 +21,7 @@ import dev.hectorolisan.aiusage.Dashboard
 @Composable
 fun DashboardScreen(
     dashboard: Dashboard,
+    header: @Composable ColumnScope.() -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     val usage = dashboard.usage
@@ -30,6 +31,7 @@ fun DashboardScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            header()
             if (dashboard.agents.isEmpty() && dashboard.updatedAt > 0) {
                 Card(Modifier.fillMaxWidth(), "Sin agentes") {
                     EmptyText("No se ha encontrado Claude Code (~/.claude) ni Codex (~/.codex) en este equipo.")

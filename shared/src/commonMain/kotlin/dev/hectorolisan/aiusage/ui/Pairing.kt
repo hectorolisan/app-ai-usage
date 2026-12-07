@@ -1,12 +1,18 @@
 package dev.hectorolisan.aiusage.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,61 +29,108 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.hectorolisan.aiusage.SYNC_PORT
 import dev.hectorolisan.aiusage.formatCode
 
-/** Same shape, no data: what is drawn while a secret is hidden. */
-fun mask(text: String): String = text.map { if (it.isLetterOrDigit()) '•' else it }.joinToString("")
-
-/** Blurred and masked until clicked; click again to hide. */
+/** Value hidden under a blurred bar of its own width until clicked; click again to hide. */
 @Composable
 private fun Secret(value: String) {
     var shown by remember { mutableStateOf(false) }
     val c = AppTheme.colors
-    Column(
+    Box(
         Modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(6.dp))
             .clickable(onClickLabel = if (shown) "Ocultar" else "Mostrar") { shown = !shown },
     ) {
-        Text(
-            if (shown) value else mask(value),
-            style = MaterialTheme.typography.titleLarge,
-            color = c.brand,
-            modifier = if (shown) Modifier else Modifier.blur(6.dp),
-        )
-        Text(if (shown) "Pulsa para ocultar" else "Pulsa para mostrar", style = labelStyle(), color = c.mutedForeground)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = if (shown) c.brand else Color.Transparent)
+        if (!shown) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(vertical = 4.dp)
+                    .blur(6.dp)
+                    .background(c.mutedForeground.copy(alpha = 0.5f), RoundedCornerShape(6.dp)),
+            )
+        }
     }
 }
 
-/** Desktop: where the phone should connect. */
+@Composable
+private fun Chevron(open: Boolean) {
+    val color = AppTheme.colors.mutedForeground
+    Canvas(Modifier.size(12.dp).rotate(if (open) 180f else 0f)) {
+        val path =
+            Path().apply {
+                moveTo(size.width * 0.2f, size.height * 0.35f)
+                lineTo(size.width * 0.5f, size.height * 0.65f)
+                lineTo(size.width * 0.8f, size.height * 0.35f)
+            }
+        drawPath(path, color, style = Stroke(width = 1.5.dp.toPx()))
+    }
+}
+
+/** Desktop: where the phone should connect. Collapsed by default. */
 @Composable
 fun PairCard(
     addresses: List<String>,
     token: String,
     modifier: Modifier = Modifier,
+    initiallyOpen: Boolean = false,
 ) {
+    var open by remember { mutableStateOf(initiallyOpen) }
     val c = AppTheme.colors
-    Card(modifier, "Conectar el móvil") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                "Abre AI Usage en Android, en la misma red Wi-Fi, e introduce estos datos.",
-                style = MaterialTheme.typography.bodySmall,
-                color = c.mutedForeground,
-            )
-            HRow(gap = 24) {
-                Column {
-                    Text("DIRECCIÓN", style = labelStyle(), color = c.mutedForeground)
+    Column(
+        modifier
+            .clip(CardShape)
+            .background(c.card)
+            .border(1.dp, c.border, CardShape),
+    ) {
+        HRow(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = if (open) "Plegar" else "Desplegar") { open = !open }
+                .padding(16.dp),
+        ) {
+            Text("CONECTAR EL MÓVIL", style = labelStyle(), color = c.mutedForeground, modifier = Modifier.weight(1f))
+            Chevron(open)
+        }
+        if (open) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Abre AI Usage en Android, en la misma red Wi-Fi, e introduce estos datos. " +
+                        "Pulsa sobre un dato para mostrarlo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.mutedForeground,
+                )
+                PairRow("Dirección") {
                     if (addresses.isEmpty()) EmptyText("Sin red local detectada")
                     addresses.forEach { Secret("$it:$SYNC_PORT") }
                 }
-                Column {
-                    Text("CÓDIGO", style = labelStyle(), color = c.mutedForeground)
-                    Secret(formatCode(token))
-                }
+                PairRow("Código") { Secret(formatCode(token)) }
             }
         }
+    }
+}
+
+@Composable
+private fun PairRow(
+    label: String,
+    content: @Composable () -> Unit,
+) {
+    Row {
+        Text(
+            label.uppercase(),
+            style = labelStyle(),
+            color = AppTheme.colors.mutedForeground,
+            modifier = Modifier.width(110.dp).padding(top = 8.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
 }
 
@@ -95,7 +148,7 @@ fun PairScreen(
         Card(Modifier.widthIn(max = 420.dp).fillMaxWidth(), "Conectar con el escritorio") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "La dirección y el código aparecen al final de la app de escritorio.",
+                    "La dirección y el código están en «Conectar el móvil», arriba en la app de escritorio.",
                     style = MaterialTheme.typography.bodySmall,
                     color = c.mutedForeground,
                 )

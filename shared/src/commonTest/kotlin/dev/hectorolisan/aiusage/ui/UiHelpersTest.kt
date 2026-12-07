@@ -11,10 +11,4 @@ class UiHelpersTest {
         assertEquals("X", weekdayInitial("2026-01-07"))
         assertEquals("J", weekdayInitial("2024-02-29"))
     }
-
-    @Test
-    fun masksSecretsKeepingShape() {
-        assertEquals("•••.•••.•.••:•••••", mask("192.168.1.20:47821"))
-        assertEquals("•••• ••••", mask("ab12 cd34"))
-    }
 }
