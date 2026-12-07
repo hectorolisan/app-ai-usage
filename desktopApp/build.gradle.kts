@@ -1,0 +1,43 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlinJvm)
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+}
+
+kotlin {
+    compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    implementation(projects.shared)
+    implementation(compose.desktop.currentOs)
+    implementation(libs.kotlinx.coroutines.swing)
+    testImplementation(kotlin("test"))
+}
+
+compose.desktop {
+    application {
+        mainClass = "dev.hectorolisan.aiusage.MainKt"
+
+        nativeDistributions {
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
+            packageName = "AI Usage"
+            packageVersion = (findProperty("appVersion") as String?) ?: "1.0.0"
+            description = "Track AI coding agents usage"
+            vendor = "hectorolisan"
+            licenseFile.set(rootProject.file("LICENSE"))
+            windows {
+                menuGroup = "AI Usage"
+                upgradeUuid = "8b0c1f7e-4f3a-4b8e-9d2c-6a1e5f7c3b21"
+            }
+        }
+    }
+}
