@@ -20,7 +20,7 @@ Native Kotlin app to track your AI coding agents: daily and weekly token usage, 
   (thinking, using a tool, waiting for approval, done).
 - **Goliat**: animated mascot per state (speech bubble while thinking, bobbing while using tools, blinking
   bubble while waiting, calm when done, dimmed when idle).
-- **Android**: enter the address and code shown at the bottom of the desktop app (same Wi-Fi).
+- **Android**: enter the address and code shown in «Conectar el móvil» at the top of the desktop app (same Wi-Fi).
 - **Theme**: follows the system light/dark mode.
 
 ### Data sources

@@ -4,9 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +51,8 @@ fun TotalsCard(
         val all = totals.values.fold(Tokens()) { a, t -> a + t }
         Text(formatTokens(all.total), style = MaterialTheme.typography.headlineLarge, color = c.brand)
         Text("tokens", style = labelStyle(), color = c.mutedForeground)
-        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             agents.forEach { agent ->
                 val t = totals[agent] ?: Tokens()
                 HRow {
@@ -57,13 +61,19 @@ fun TotalsCard(
                     Text(formatTokens(t.total), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            Text(
-                "entrada ${formatTokens(all.input)} · salida ${formatTokens(all.output)} · caché ${
-                    formatTokens(all.cacheRead + all.cacheWrite)
-                }",
-                style = labelStyle(),
-                color = c.mutedForeground,
-            )
+        }
+        HorizontalDivider(Modifier.padding(vertical = 12.dp), color = c.border)
+        Row {
+            listOf(
+                "Entrada" to all.input,
+                "Salida" to all.output,
+                "Caché" to all.cacheRead + all.cacheWrite,
+            ).forEach { (label, value) ->
+                Column(Modifier.weight(1f)) {
+                    Text(label.uppercase(), style = labelStyle(), color = c.mutedForeground, maxLines = 1)
+                    Text(formatTokens(value), style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
     }
 }

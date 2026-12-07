@@ -48,7 +48,7 @@ Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signe
   `goliatFrame(state, tick)` picks layers/offset/alpha per `AgentState`.
 - `shared/ui/`: `AiUsageTheme` + `AppTheme.colors/mono/pixel`, tokens with shadcn names and the same values as
   `clock-web` (palette `#333b4b`, Geist / Geist Mono / Geist Pixel). Dark mode follows the system. No header: content
-  + credit only; desktop shows `PairCard` at the end of the dashboard, Android a «Desvincular» button.
+  + credit only; desktop shows a collapsible `PairCard` at the top of the dashboard (values blurred until clicked), Android a «Desvincular» button.
 - Settings: `java.util.prefs` on desktop (also stores the pairing token), `SharedPreferences` on Android.
 
 ## Conventions
