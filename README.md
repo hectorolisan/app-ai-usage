@@ -1,6 +1,6 @@
 # AI Usage
 
-Native Kotlin app to track your AI coding agents: daily and weekly token usage, live sessions and Goliat, a pixel-art mascot that reacts to what the agent is doing. Desktop app plus an Android companion.
+Native Kotlin app to track your AI coding agents: daily and weekly token usage, usage limits, live sessions and Goliat, a pixel-art mascot that reacts to what the agent is doing. Desktop app plus an Android companion.
 
 - **Kotlin Multiplatform** — shared code for desktop (JVM) and Android.
 - **Compose Multiplatform** — declarative UI with Material 3.
@@ -16,6 +16,7 @@ Native Kotlin app to track your AI coding agents: daily and weekly token usage, 
 
 - **Detection**: only the agents installed on the machine (`~/.claude`, `~/.codex`) are shown.
 - **Usage**: tokens today and over the last 7 days per agent (input, output, cache), daily chart and per-model totals.
+- **Limits**: Claude 5-hour and weekly limits, Codex primary/secondary rate limits, with reset countdown.
 - **Live agents**: sessions active in the last 10 minutes with project, title, model, tokens and state
   (thinking, using a tool, waiting for approval, done).
 - **Goliat**: animated mascot per state (speech bubble while thinking, bobbing while using tools, blinking
@@ -25,12 +26,13 @@ Native Kotlin app to track your AI coding agents: daily and weekly token usage, 
 
 ### Data sources
 
-| Agent       | Usage and sessions                                    |
-| :---------- | :---------------------------------------------------- |
-| Claude Code | `~/.claude/projects/**/*.jsonl` (`CLAUDE_CONFIG_DIR`) |
-| Codex       | `~/.codex/sessions/**/rollout-*.jsonl` (`CODEX_HOME`) |
+| Agent       | Usage and sessions                                    | Limits                                                                                   |
+| :---------- | :---------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| Claude Code | `~/.claude/projects/**/*.jsonl` (`CLAUDE_CONFIG_DIR`) | `api.anthropic.com/api/oauth/usage` (`claude` CLI sign-in in `~/.claude/.credentials.json`) |
+| Codex       | `~/.codex/sessions/**/rollout-*.jsonl` (`CODEX_HOME`) | `rate_limits` in the latest rollout                                                      |
 
-> Everything is read locally and only shared with your paired phone over the LAN. Prompts and replies are never
+> Everything is read locally and only shared with your paired phone over the LAN; the only outgoing request is
+> the Claude usage endpoint, with your own token. Prompts and replies are never
 > read beyond the fields listed above.
 
 ## Project Structure
@@ -42,6 +44,7 @@ Native Kotlin app to track your AI coding agents: daily and weekly token usage, 
 │   └── src/main/kotlin/.../aiusage/
 │       ├── desktop/
 │       │   ├── DashboardService.kt  # Builds the dashboard every 15 s
+│       │   ├── LimitsReader.kt      # Claude endpoint + Codex rate limits
 │       │   ├── SyncServer.kt        # Ktor LAN server with bearer token
 │       │   └── UsageScanner.kt      # Cached transcript scanner
 │       └── Main.kt                  # Window, refresh loop, pairing card
@@ -52,7 +55,7 @@ Native Kotlin app to track your AI coding agents: daily and weekly token usage, 
 │       │   └── kotlin/.../aiusage/
 │       │       ├── goliat/          # Mascot sprite and animations
 │       │       ├── ui/              # Theme, cards, dashboard and pairing screens
-│       │       ├── usage/           # Parsers, sessions, aggregation
+│       │       ├── usage/           # Parsers, limits, sessions, aggregation
 │       │       ├── App.kt           # Base layout (content + credit)
 │       │       ├── Dashboard.kt     # Data shared by desktop and Android
 │       │       └── Sync.kt          # JSON, auth and pairing helpers

@@ -42,6 +42,17 @@ fun DashboardScreen(
                     }
                 }
                 SessionsCard(dashboard.sessions, dashboard.updatedAt, Modifier.fillMaxWidth())
+                if (dashboard.limits.isNotEmpty()) {
+                    if (layout == Layout.Narrow) {
+                        dashboard.limits.forEach { LimitsCard(it, dashboard.updatedAt, Modifier.fillMaxWidth()) }
+                    } else {
+                        Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(GAP)) {
+                            dashboard.limits.forEach {
+                                LimitsCard(it, dashboard.updatedAt, Modifier.weight(1f).fillMaxHeight())
+                            }
+                        }
+                    }
+                }
                 when (layout) {
                     Layout.Wide -> {
                         Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(GAP)) {
