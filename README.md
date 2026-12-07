@@ -35,6 +35,25 @@ Native Kotlin app to track your AI coding agents: daily and weekly token usage, 
 > the Claude usage endpoint, with your own token. Prompts and replies are never
 > read beyond the fields listed above.
 
+### Windows firewall
+
+If the phone shows «Sin conexión con el escritorio», Windows is probably blocking port `47821` (common when the
+network is marked as Public, where Java is blocked). In an elevated PowerShell, on your home network only:
+
+```powershell
+# Enable: mark the network as Private and allow the sync port there
+Set-NetConnectionProfile -InterfaceAlias Ethernet -NetworkCategory Private
+New-NetFirewallRule -DisplayName "AI Usage sync" -Direction Inbound -Protocol TCP -LocalPort 47821 -Action Allow -Profile Private
+```
+
+```powershell
+# Disable: remove the rule and set the network back to Public
+Remove-NetFirewallRule -DisplayName "AI Usage sync"
+Set-NetConnectionProfile -InterfaceAlias Ethernet -NetworkCategory Public
+```
+
+> Use your adapter name from `Get-NetConnectionProfile` (e.g. `Wi-Fi`) instead of `Ethernet`.
+
 ## Project Structure
 
 ```
