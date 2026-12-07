@@ -14,14 +14,24 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import java.net.DatagramSocket
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 import java.security.SecureRandom
 
 fun newToken(): String = ByteArray(8).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
-/** LAN IPv4 addresses the phone can reach. */
-fun lanAddresses(): List<String> =
+/** LAN IPv4 address the phone can reach: the one used for outbound traffic, so virtual adapters are skipped. */
+fun lanAddress(): String? =
+    runCatching {
+        DatagramSocket().use {
+            it.connect(InetAddress.getByName("8.8.8.8"), 53)
+            (it.localAddress as? Inet4Address)?.takeIf { a -> a.isSiteLocalAddress }?.hostAddress
+        }
+    }.getOrNull() ?: fallbackAddress()
+
+private fun fallbackAddress(): String? =
     runCatching {
         NetworkInterface
             .getNetworkInterfaces()
@@ -31,8 +41,8 @@ fun lanAddresses(): List<String> =
             .filterIsInstance<Inet4Address>()
             .filter { it.isSiteLocalAddress }
             .map { it.hostAddress }
-            .sortedBy { if (it.startsWith("192.168.")) 0 else 1 }
-    }.getOrDefault(emptyList())
+            .minByOrNull { if (it.startsWith("192.168.")) 0 else 1 }
+    }.getOrNull()
 
 /** Serves the current [Dashboard] as JSON to paired devices (Bearer token). */
 class SyncServer(
