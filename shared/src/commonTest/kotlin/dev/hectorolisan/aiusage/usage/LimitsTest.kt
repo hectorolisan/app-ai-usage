@@ -9,9 +9,10 @@ class LimitsTest {
     fun claudeNewShape() {
         val body =
             """{"limits":[{"kind":"session","percent":42.5,"resets_at":"2026-12-07T15:00:00Z"},""" +
-                """{"kind":"weekly_scoped","percent":10,"scope":{"model":{"display_name":"Opus"}}}]}"""
+                """{"kind":"weekly_all","percent":10},""" +
+                """{"kind":"weekly_scoped","percent":3,"scope":{"model":{"display_name":"Opus"}}}]}"""
         val limits = ClaudeLimitsParser.parse(body)
-        assertEquals(listOf("Sesión 5 h", "Semanal · Opus"), limits.map { it.label })
+        assertEquals(listOf("Sesión 5 h", "Semanal"), limits.map { it.label })
         assertEquals(42.5, limits[0].percent)
         assertEquals(1796655600000, limits[0].resetsAt)
         assertNull(limits[1].resetsAt)
