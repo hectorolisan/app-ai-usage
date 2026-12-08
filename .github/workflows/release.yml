@@ -63,9 +63,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Build APK
         shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew :androidApp:assembleDebug -PappVersion="${VERSION#v}"
-          mv androidApp/build/outputs/apk/debug/androidApp-debug.apk "ai-usage-${VERSION#v}.apk"
+          if [ -n "$KEYSTORE_B64" ]; then
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
+            echo "$KEYSTORE_B64" | base64 -d > "$ANDROID_KEYSTORE"
+            ./gradlew :androidApp:assembleRelease -PappVersion="${VERSION#v}"
+            mv androidApp/build/outputs/apk/release/androidApp-release.apk "ai-usage-${VERSION#v}.apk"
+          else
+            echo "::warning::No release keystore secret; shipping a debug-signed APK"
+            ./gradlew :androidApp:assembleDebug -PappVersion="${VERSION#v}"
+            mv androidApp/build/outputs/apk/debug/androidApp-debug.apk "ai-usage-${VERSION#v}.apk"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
