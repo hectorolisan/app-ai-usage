@@ -6,6 +6,7 @@ const val SYNC_PORT = 47821
 const val DASHBOARD_PATH = "/api/dashboard"
 const val HOST_KEY = "host"
 const val TOKEN_KEY = "token"
+const val SYNC_KEY = "sync"
 
 val SyncJson = Json { ignoreUnknownKeys = true }
 

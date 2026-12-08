@@ -83,6 +83,8 @@ fun PairCard(
     modifier: Modifier = Modifier,
     initiallyOpen: Boolean = false,
     onRegenerate: (() -> Unit)? = null,
+    syncEnabled: Boolean = true,
+    onSyncChange: ((Boolean) -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(initiallyOpen) }
     var confirm by remember { mutableStateOf(false) }
@@ -99,10 +101,25 @@ fun PairCard(
                 .clickable(onClickLabel = if (open) "Plegar" else "Desplegar") { open = !open }
                 .padding(16.dp),
         ) {
-            Text("CONECTAR EL MÓVIL", style = labelStyle(), color = c.mutedForeground, modifier = Modifier.weight(1f))
+            Text(
+                if (syncEnabled) "CONECTAR EL MÓVIL" else "CONECTAR EL MÓVIL · DESACTIVADO",
+                style = labelStyle(),
+                color = c.mutedForeground,
+                modifier = Modifier.weight(1f),
+            )
             Chevron(open)
         }
-        if (open) {
+        if (open && !syncEnabled) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "La sincronización está desactivada: el escritorio no acepta conexiones del móvil.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.mutedForeground,
+                )
+                onSyncChange?.let { Action("Activar sincronización") { it(true) } }
+            }
+        }
+        if (open && syncEnabled) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
                 Text(
                     "Abre AI Usage en Android, en la misma red Wi-Fi, e introduce estos datos. " +
@@ -116,7 +133,10 @@ fun PairCard(
                 PairRow("Código") { Secret(formatCode(token)) }
                 if (onRegenerate != null) {
                     if (!confirm) {
-                        Action("Regenerar código") { confirm = true }
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Action("Regenerar código") { confirm = true }
+                            onSyncChange?.let { Action("Desactivar sincronización") { it(false) } }
+                        }
                     } else {
                         Text(
                             "El código actual dejará de valer y los móviles vinculados tendrán que introducir el nuevo.",

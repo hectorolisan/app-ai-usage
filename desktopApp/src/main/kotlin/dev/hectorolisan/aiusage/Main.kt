@@ -41,7 +41,19 @@ fun main() {
     val token = MutableStateFlow(settings.get(TOKEN_KEY) ?: newToken().also { settings.set(TOKEN_KEY, it) })
     val service = DashboardService()
     val server = SyncServer({ token.value }, { service.dashboard.value })
-    runCatching { server.start() }.onFailure { System.err.println("Sync server not started: ${it.message}") }
+    val sync = MutableStateFlow(settings.get(SYNC_KEY) != "off")
+
+    fun applySync(on: Boolean) {
+        sync.value = on
+        settings.set(SYNC_KEY, if (on) "on" else "off")
+        server.stop()
+        if (on) {
+            runCatching { server.start() }.onFailure {
+                System.err.println("Sync server not started: ${it.message}")
+            }
+        }
+    }
+    applySync(sync.value)
     application {
         LaunchedEffect(Unit) {
             while (true) {
@@ -51,6 +63,7 @@ fun main() {
         }
         val dashboard by service.dashboard.collectAsState()
         val code by token.collectAsState()
+        val syncOn by sync.collectAsState()
         val address = remember { lanAddress() }
         val icon = remember { GoliatIcon() }
         Window(
@@ -71,6 +84,8 @@ fun main() {
                             code,
                             Modifier.fillMaxWidth(),
                             onRegenerate = { token.value = newToken().also { settings.set(TOKEN_KEY, it) } },
+                            syncEnabled = syncOn,
+                            onSyncChange = ::applySync,
                         )
                     },
                 )
