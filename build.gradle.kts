@@ -8,6 +8,14 @@ plugins {
     alias(libs.plugins.kotlinxSerialization) apply false
 }
 
+// Lockfiles pin every resolved version and feed OSV-Scanner in CI. Refresh after bumping: ./gradlew lockDependencies
+allprojects { dependencyLocking { lockAllConfigurations() } }
+
+tasks.register("lockDependencies") {
+    description = "Rewrite gradle.lockfile for every project (run with --write-locks)"
+    dependsOn(allprojects.map { "${it.path.removeSuffix(":")}:dependencies" })
+}
+
 val ktlint =
     configurations.create("ktlint") {
         attributes {

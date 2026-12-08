@@ -26,7 +26,9 @@ sessions and Goliat, a pixel-art mascot that animates with the agent state. UI i
 
 Verify with `./gradlew ktlintCheck allTests :desktopApp:test`.
 
-Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signed APK into a GitHub Release.
+Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and an APK into a GitHub Release. The APK is
+release-signed when the `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
+secrets exist, debug-signed otherwise.
 
 ## Architecture
 
@@ -64,6 +66,7 @@ Release: push a `vX.Y.Z` tag; `release.yml` builds msi/dmg/deb and a debug-signe
 - Pure logic in `shared/commonMain` with tests in `commonTest`; IO only in the platform modules.
 - New `Dashboard` fields need defaults so older clients keep decoding (`ignoreUnknownKeys`).
 - UI text in Spanish; code, comments and docs in English. Minimal comments.
-- Versions in `gradle/libs.versions.toml`. No Dependabot: dependencies are updated by hand.
+- Versions in `gradle/libs.versions.toml`. No Dependabot: dependencies are updated by hand; after a bump run
+  `./gradlew lockDependencies --write-locks` and commit the `gradle.lockfile`s (OSV-Scanner reads them in CI).
 - CI actions pinned to SHA with version comment.
 - Commits: Conventional Commits, English, lowercase (`feat(usage): ...`, `fix(goliat): ...`).
