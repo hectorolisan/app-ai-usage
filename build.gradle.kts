@@ -9,7 +9,14 @@ plugins {
 }
 
 // Lockfiles pin every resolved version and feed OSV-Scanner in CI. Refresh after bumping: ./gradlew lockDependencies
-allprojects { dependencyLocking { lockAllConfigurations() } }
+// Dev-only tools (not shipped) stay unlocked so their own deps don't flag the app.
+val unlockedTools = setOf("ktlint", "androidLintTool")
+allprojects {
+    dependencyLocking { lockAllConfigurations() }
+    configurations.matching { it.name in unlockedTools }.configureEach {
+        resolutionStrategy.deactivateDependencyLocking()
+    }
+}
 
 tasks.register("lockDependencies") {
     description = "Rewrite gradle.lockfile for every project (run with --write-locks)"
